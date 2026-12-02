@@ -31,6 +31,7 @@ class GoldenSpin(
     private var durationMs: Long = GOLDEN_SPIN_DURATION_MS
     private var queued = 0
     private var angle = 0f
+    private var pendingAfterClick = false
 
     val isSpinning: Boolean get() = animator != null || queued > 0
 
@@ -42,6 +43,26 @@ class GoldenSpin(
             return
         }
         startTurn(0f)
+    }
+
+    /**
+     * Desktop `arm_after_click`: do not spin yet — wait for the click clip to
+     * finish so the spin does not fight the response animation.
+     */
+    fun armAfterClick() {
+        pendingAfterClick = true
+    }
+
+    /** Desktop `consume_click_finished`: start the armed turn, if one is armed. */
+    fun consumeClickFinished() {
+        if (!pendingAfterClick) return
+        pendingAfterClick = false
+        spin()
+    }
+
+    /** Desktop `cancel_pending`: drop the armed turn without touching a running one. */
+    fun cancelPending() {
+        pendingAfterClick = false
     }
 
     /** Cuts the running turn short so the queued one starts sooner. */

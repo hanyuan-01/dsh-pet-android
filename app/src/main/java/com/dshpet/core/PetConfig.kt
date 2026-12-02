@@ -163,14 +163,33 @@ class PetConfig(ctx: Context) {
         get() = sp.getFloat(K_CLICK_VOLUME, 0.7f)
         set(v) = sp.edit().putFloat(K_CLICK_VOLUME, v.coerceIn(0f, 1f)).apply()
 
-    /** Desktop `golden_spin_on_click` / `golden_spin_direct`: click to spin in place. */
+    /**
+     * Desktop `golden_spin_on_click` / `golden_spin_direct`.
+     *
+     * Both default to **false** in the desktop's `Config._initial_data()` —
+     * verified by disassembling the bytecode, not by reading a doc:
+     *
+     *     LOAD_CONST 'golden_spin_on_click' / LOAD_CONST False / MAP_ADD 1
+     *     LOAD_CONST 'golden_spin_direct'   / LOAD_CONST False / MAP_ADD 1
+     *
+     * So on a stock desktop install a click plays a random `click` clip and
+     * nothing else. This port shipped `true`, which made every click spin the
+     * character instead of playing the click response — the bug the user
+     * reported. Do not "improve" this default: a default that differs from the
+     * desktop is a behaviour difference, not a preference.
+     */
     var goldenSpinOnClick: Boolean
-        get() = sp.getBoolean(K_GOLDEN_SPIN, true)
+        get() = sp.getBoolean(K_GOLDEN_SPIN, false)
         set(v) = sp.edit().putBoolean(K_GOLDEN_SPIN, v).apply()
 
-    /** Desktop `edge_probe_enabled`: lean + peek when resting against an edge. */
+    /** Desktop `golden_spin_direct`: skip the click clip and spin immediately. */
+    var goldenSpinDirect: Boolean
+        get() = sp.getBoolean(K_GOLDEN_SPIN_DIRECT, false)
+        set(v) = sp.edit().putBoolean(K_GOLDEN_SPIN_DIRECT, v).apply()
+
+    /** Desktop `edge_probe_enabled`, also false by default. */
     var edgeProbeEnabled: Boolean
-        get() = sp.getBoolean(K_EDGE_PROBE, true)
+        get() = sp.getBoolean(K_EDGE_PROBE, false)
         set(v) = sp.edit().putBoolean(K_EDGE_PROBE, v).apply()
 
     /** Desktop `agent_cost_enabled`: show the turn's spend from the balance delta. */
@@ -556,6 +575,7 @@ class PetConfig(ctx: Context) {
         put("click_sound", clickSound)
         put("click_sound_volume", clickSoundVolume.toDouble())
         put("golden_spin_on_click", goldenSpinOnClick)
+        put("golden_spin_direct", goldenSpinDirect)
         put("edge_probe_enabled", edgeProbeEnabled)
         put("agent_cost_enabled", agentCostEnabled)
         put("bubble_enabled", bubbleEnabled)
@@ -611,6 +631,7 @@ class PetConfig(ctx: Context) {
         private const val K_CLICK_SOUND = "pet.click_sound"
         private const val K_CLICK_VOLUME = "pet.click_sound_volume"
         private const val K_GOLDEN_SPIN = "pet.golden_spin_on_click"
+        private const val K_GOLDEN_SPIN_DIRECT = "pet.golden_spin_direct"
         private const val K_EDGE_PROBE = "pet.edge_probe_enabled"
         private const val K_AGENT_COST = "pet.agent_cost_enabled"
         private const val K_BUBBLE = "bubble.enabled"

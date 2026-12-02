@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.util.Log
 import com.dshpet.core.Catalog
 import com.dshpet.core.ClipLibrary
 import com.dshpet.core.PetConfig
@@ -148,6 +149,9 @@ class PetWindow(
     fun attach(c: PetController) {
         controller = c
         c.windowAttached = true
+        // Armed golden spin starts when the click clip ends (desktop
+        // `_effects_on_click_anim_finished`).
+        c.onClickClipFinished = { onClickClipFinished() }
         rect = c.windowRect()
         root.removeAllViews()
         root.addView(view, FrameLayout.LayoutParams(rect[2], rect[3]))
@@ -330,20 +334,64 @@ class PetWindow(
                 "click", config.clickSoundVolume,
             )
         }
-        // 边缘探头 reacts to the click before the click animation: a peeking pet
-        // straightens up instead of playing an act.
+        // Edge probe consumes the click before anything else, exactly like
+        // desktop `_effects_consume_click`: a peeking pet straightens up and
+        // does not also play a click clip.
         if (edgeProbe.active) {
             edgeProbe.onClicked()
             return
         }
-        if (config.goldenSpinOnClick) goldenSpin.spin()
+        // Desktop `_effects_route_click_golden_spin`, ported verbatim:
+        //  - golden_spin_on_click off            -> False, plain click chain
+        //  - golden_spin_direct on, or no clicks -> spin_direct(), consume click
+        //  - otherwise (armed)                   -> arm_after_click(), return
+        //                                           False so the click clip
+        //                                           plays and the spin starts
+        //                                           when that clip ends
+        // The old code called spin() unconditionally here, which spun the pet
+        // on EVERY click and never played the click response at all.
+        if (routeClickGoldenSpin(c)) return
         val played = c.onClick()
         if (played) onSingleTap?.invoke()
+    }
+
+    /**
+     * Returns true when the click was fully consumed by the spin (nothing else
+     * should run). Returns false when the caller should continue with the
+     * normal click chain — including the armed case, where the spin is only
+     * *scheduled* and starts from [onClickClipFinished].
+     */
+    private fun routeClickGoldenSpin(c: PetController): Boolean {
+        Log.i(TAG, "click: onClick=${config.goldenSpinOnClick} direct=${config.goldenSpinDirect} empty=${c.clickPoolEmpty()}")
+        if (!config.goldenSpinOnClick) {
+            goldenSpin.cancelPending()
+            Log.i(TAG, "click: spin off -> click clip")
+            return false
+        }
+        if (config.goldenSpinDirect || c.clickPoolEmpty()) {
+            Log.i(TAG, "click: spin direct (direct=${config.goldenSpinDirect} empty=${c.clickPoolEmpty()})")
+            goldenSpin.spin()
+            return true
+        }
+        goldenSpin.armAfterClick()
+        Log.i(TAG, "click: spin armed -> click clip, spin after it ends")
+        return false
+    }
+
+    /**
+     * Desktop `_effects_on_click_anim_finished`: the armed spin starts only when
+     * the click clip has actually finished, so the two never overlap.
+     */
+    private fun onClickClipFinished() {
+        Log.i(TAG, "click: clip finished -> consume armed spin")
+        goldenSpin.consumeClickFinished()
     }
 
     private fun dpScale(): Float = ctx.resources.displayMetrics.density
 
     companion object {
+        private const val TAG = "PetWindow"
+
         /** ~60 fps; the frame itself advances at 24 fps inside the controller. */
         private const val FRAME_INTERVAL_MS = 16L
     }

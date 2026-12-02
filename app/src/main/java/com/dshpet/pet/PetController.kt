@@ -205,6 +205,13 @@ class PetController(
             stepMoveInterpolation(dt)
             stepFrame(dtMs.toDouble())
         }
+        // Desktop `_effects_on_click_anim_finished`: the armed golden-spin turn
+        // starts when the CLICK clip ends, never on top of it. Only the natural
+        // end (CLICK -> IDLE) counts: a click interrupted by a drag must not
+        // leave a spin armed that then fires in the middle of the drag.
+        if (prevState == PetState.CLICK && behavior.petState() == PetState.IDLE) {
+            onClickClipFinished?.invoke()
+        }
         return sprite.frameIndex != prevFrame || behavior.animOf() != prevAnim || behavior.petState() != prevState
     }
 
@@ -297,6 +304,16 @@ class PetController(
         }
         return ok
     }
+
+    /**
+     * Desktop `_effects_route_click_golden_spin` reads `self.clicks` to decide
+     * between direct spin and the armed path: a character with no click clips
+     * must spin immediately, because there is no clip to wait for.
+     */
+    fun clickPoolEmpty(): Boolean = library.clicks().isEmpty()
+
+    /** Invoked when a CLICK clip finishes; wired to the armed golden spin. */
+    var onClickClipFinished: (() -> Unit)? = null
 
     /**
      * Plays a clip by NAME (the desktop's `switch_clip(name)` / `trigger_move(name)`).

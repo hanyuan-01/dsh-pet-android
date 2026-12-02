@@ -2,7 +2,7 @@
 
 > 原项目（只读基准）：`D:\dsh-pet\dsh-pet-standalone-webm-chat`
 > 工程目录：`D:\dsh-pet\android-port` · 交付目录：`D:\dsh-pet\android-port\build-output`
-> 最后更新：2026-12-03 00:48（多宠碰撞移植 + 模拟器验证）
+> 最后更新：2026-12-03 01:20（修复点击桌宠变成原地转圈）
 
 ## 零、当前状态一句话
 
@@ -291,3 +291,98 @@ $kc="$env:USERPROFILE\.gradle\caches\...\kotlin-compiler-embeddable-1.9.24.jar"
   -d $out Catalog.kt Sprite.kt Physics.kt CollisionMath.kt SpriteCollisionWorld.kt PhysicsRuntime.kt CollisionCheck.kt
 & $java -cp "$out;$std" com.dshpet.check.CollisionCheckKt   # -> OK: 73 checks passed
 ```
+
+## 十三、点击桌宠行为修复（2026-12-03）
+
+### 现象
+Android 版点击桌宠会**原地转圈**；电脑端 4.4.0 不是这个行为。
+
+### 电脑端原版点击到底做什么（反编译取证）
+
+`PetWindow._on_click` 的真实分发顺序：
+
+1. `_just_dragged` 为真 → 直接 return（刚拖完不响应点击）
+2. `_effects_consume_click()`（边缘探头，开启时消费点击）
+3. `on_restore_fun_windows()`（恢复被「乐趣」挪走的窗口）
+4. `_effects_route_click_golden_spin()` 返回 True → return
+5. `self.clicks` 为空 → return
+6. `_pick(self.clicks)` → `_cancel_move()` → `_start_squash()` → `_switch(click_name)`
+7. 解析并延时播放点击音效；`click_show_balance` / `click_show_self_talk` 可选触发
+
+即：**点击 = 从 click 素材池里随机播一段「点击回应」动画，可以打断任何正在进行的
+行为，播完自动回待机。** 这是 `BehaviorController.on_sprite_clicked` 的语义，
+它会 `_pick(cats.clicks, 排除当前 anim)`、置 `STATE_CLICK`、清零速度。
+
+`golden_spin`（转圈）是可选彩蛋，`_effects_route_click_golden_spin` 三路分流：
+
+| 条件 | 行为 |
+|---|---|
+| `golden_spin_on_click` 关闭 | 返回 False，走普通点击链路 |
+| `golden_spin_direct` 开启 **或** 角色没有 click 素材 | `spin_direct()`，返回 True，不播 click |
+| 其余（armed） | `arm_after_click()`，返回 False → **先播 click 动画，播完再接一圈** |
+
+### 桌面默认值（`Config._initial_data()` 字节码常量表）
+
+```
+golden_spin_on_click = False      # 转圈默认关闭
+golden_spin_direct   = False
+edge_probe_enabled   = False
+no_move              = False
+click_sound_enabled  = True
+```
+
+`assets/clips.json` 共 106 clips（click 5 / drag 1 / events 6 / idle 1 / move 3 /
+random 89 / turn 1），click 池非空。所以**默认态点击一定走普通 click 动画**。
+
+### Android 真实根因
+
+1. **默认值写反**（`core/PetConfig.kt`）：`goldenSpinOnClick` 默认 `true`、
+   `edgeProbeEnabled` 默认 `true`，桌面都是 `false`。于是每次点击直接进
+   `goldenSpin.spin()`，click 动画根本没机会播 —— 这就是「点击就转圈」。
+2. **缺两段式路由**（`pet/PetWindow.kt`）：原 `handleTap` 是无条件
+   `if (config.goldenSpinOnClick) goldenSpin.spin()`，没有 direct/armed 分流，
+   也没有「click 动画播完再接旋转」的钩子，`goldenSpinDirect` 配置项在 Android
+   侧根本不存在。就算只改默认值，用户一开开关仍会立刻转圈而跳过 click 动画。
+
+### 修改文件（本轮全部改动）
+
+| 文件 | 改动 |
+|---|---|
+| `core/PetConfig.kt` | 两个默认值 `true→false`；新增 `goldenSpinDirect`（key `pet.golden_spin_direct`）并入 `toJson()` |
+| `pet/GoldenSpin.kt` | 新增 `armAfterClick()` / `consumeClickFinished()` / `cancelPending()` 与 `pendingAfterClick` |
+| `pet/PetController.kt` | 新增 `clickPoolEmpty()`、`onClickClipFinished` 回调；`advance()` 里检测 `CLICK→IDLE` 自然结束才回调 |
+| `pet/PetWindow.kt` | `handleTap` 重写为「边缘探头 → `routeClickGoldenSpin` → `onClick()`」；新增 `routeClickGoldenSpin()`、`onClickClipFinished()` |
+
+### 修复前后对照
+
+| 场景 | 修复前 | 修复后 |
+|---|---|---|
+| 默认点击 | 立刻原地转圈，click 动画不播 | 播 click 池随机动画，播完回待机 |
+| 开启转圈彩蛋 | 立刻转圈，跳过 click | 先播 click，播完再接一圈 |
+| 开启 `direct` | 无此配置 | 立刻转圈（与桌面一致） |
+| 角色无 click 素材 | 转圈 | 转圈（与桌面一致） |
+| 长按 / 拖拽 / 碰撞 / 待机 | — | 均未受影响 |
+
+### 构建与测试证据（emulator-5554, API 29）
+
+- `:app:assembleDebug` → `BUILD SUCCESSFUL in 42s`（复建 39s / 32s），无 error。
+- 默认态点击日志：`click: onClick=false direct=false empty=false` →
+  `click: spin off -> click clip`，截图差分 bbox `(632,1634)-(898,1859)`、
+  40317 像素变化 → click 动画确实在播。
+- armed 态（临时把 `golden_spin_on_click` 写进设备 prefs）：`click: spin armed ->
+  click clip, spin after it ends`，约 10 s 后 `click: clip finished -> consume
+  armed spin` → 两段式成立。
+- 回归：长按出菜单（`MenuWindow: shown at x=216 y=860`）✓；拖拽位移
+  `670,1632 → 100,1378` ✓；碰撞链式反应
+  `j=2522.7 / 5229.0 / -5279.9 / 3354.6`，三只最终互不重叠 ✓；待机动画
+  49922 像素变化 ✓。
+- 纯 JVM 自检仍 `OK: 73 checks passed`。
+
+测试用的临时 prefs 已全部还原为出厂默认。**仍需真机复验。**
+
+### 测试时踩到的坑（下次别再踩）
+
+- 改设备 prefs 必须 `am force-stop` 后重启，否则内存旧值会在退出时覆盖回去。
+- 写回 xml 要用无 BOM 的 UTF-8，`>` 重定向带 BOM 会让读取端
+  `UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0`。
+- 遗留的菜单悬浮窗会盖住宠物吃掉手势，测拖拽前先关掉。
