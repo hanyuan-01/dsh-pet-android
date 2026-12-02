@@ -86,6 +86,75 @@ class PetConfig(ctx: Context) {
         get() = Physics.normalizeThrowStrength(sp.getString(K_THROW_STRENGTH, "standard"))
         set(v) = sp.edit().putString(K_THROW_STRENGTH, Physics.normalizeThrowStrength(v)).apply()
 
+    // ---- collision ------------------------------------------------------
+
+    /**
+     * Master switch for pet-vs-pet collisions.
+     *
+     * Off means every pet keeps its own motion and passes through the others —
+     * the desktop default is ON, and the whole point of the multi-pet feature is
+     * that they bump into each other.
+     */
+    var collisionEnabled: Boolean
+        get() = sp.getBoolean(K_COLLISION_ENABLED, true)
+        set(v) = sp.edit().putBoolean(K_COLLISION_ENABLED, v).apply()
+
+    /**
+     * Bounciness of a pet-vs-pet hit, 0..1.
+     *
+     * 0.82 is the desktop default: lively but not a pinball table. The island
+     * uses its own 1.3 (see `CollisionMath.STATIC_RESTITUTION`) and does not read
+     * this value.
+     */
+    var collisionRestitution: Float
+        get() = sp.getFloat(K_COLLISION_RESTITUTION, 0.82f).coerceIn(0f, 1f)
+        set(v) = sp.edit().putFloat(K_COLLISION_RESTITUTION, v.coerceIn(0f, 1f)).apply()
+
+    /** Tangential friction of a hit, 0..0.3. Higher makes pets drag each other. */
+    var collisionFriction: Float
+        get() = sp.getFloat(K_COLLISION_FRICTION, 0.08f).coerceIn(0f, 0.3f)
+        set(v) = sp.edit().putFloat(K_COLLISION_FRICTION, v.coerceIn(0f, 0.3f)).apply()
+
+    /**
+     * Mass scale, 0.5..2.0.
+     *
+     * Above 1 the pets behave heavier (slower separation, softer bounces); below 1
+     * they skitter. 1.0 reproduces the desktop feel exactly.
+     */
+    var collisionMassScale: Float
+        get() = sp.getFloat(K_COLLISION_MASS_SCALE, 1f).coerceIn(0.5f, 2f)
+        set(v) = sp.edit().putFloat(K_COLLISION_MASS_SCALE, v.coerceIn(0.5f, 2f)).apply()
+
+    /** Impulse ceiling in px/s per unit mass, 1000..12000. */
+    var collisionImpulseCap: Float
+        get() = sp.getFloat(K_COLLISION_IMPULSE_CAP, 9000f).coerceIn(1000f, 12000f)
+        set(v) = sp.edit().putFloat(K_COLLISION_IMPULSE_CAP, v.coerceIn(1000f, 12000f)).apply()
+
+    /** Play a sound on a real hit (not on a mere position separation). */
+    var collisionSoundEnabled: Boolean
+        get() = sp.getBoolean(K_COLLISION_SOUND, true)
+        set(v) = sp.edit().putBoolean(K_COLLISION_SOUND, v).apply()
+
+    var collisionSoundVolume: Float
+        get() = sp.getFloat(K_COLLISION_VOLUME, 0.7f).coerceIn(0f, 1f)
+        set(v) = sp.edit().putFloat(K_COLLISION_VOLUME, v.coerceIn(0f, 1f)).apply()
+
+    /**
+     * Island (dynamic-island card) collision, separate from pet-vs-pet.
+     *
+     * Off means pets walk and get thrown straight through the island card; the
+     * desktop keeps this independent so a user can have pet collisions without
+     * the island acting as a floor.
+     */
+    var islandCollisionEnabled: Boolean
+        get() = sp.getBoolean(K_ISLAND_COLLISION, true)
+        set(v) = sp.edit().putBoolean(K_ISLAND_COLLISION, v).apply()
+
+    /** Squash-and-stretch on a hit, matching the desktop `_on_collision_squash`. */
+    var collisionSquashEnabled: Boolean
+        get() = sp.getBoolean(K_COLLISION_SQUASH, true)
+        set(v) = sp.edit().putBoolean(K_COLLISION_SQUASH, v).apply()
+
     var clickSound: Boolean
         get() = sp.getBoolean(K_CLICK_SOUND, true)
         set(v) = sp.edit().putBoolean(K_CLICK_SOUND, v).apply()
@@ -475,6 +544,15 @@ class PetConfig(ctx: Context) {
         put("animation_gap_seconds", animationGapSeconds.toDouble())
         put("drag_physics", dragPhysics)
         put("throw_strength", throwStrength)
+        put("collision_enabled", collisionEnabled)
+        put("collision_restitution", collisionRestitution.toDouble())
+        put("collision_friction", collisionFriction.toDouble())
+        put("collision_mass_scale", collisionMassScale.toDouble())
+        put("collision_impulse_cap", collisionImpulseCap.toDouble())
+        put("collision_sound_enabled", collisionSoundEnabled)
+        put("collision_sound_volume", collisionSoundVolume.toDouble())
+        put("collision_squash_enabled", collisionSquashEnabled)
+        put("island_collision_enabled", islandCollisionEnabled)
         put("click_sound", clickSound)
         put("click_sound_volume", clickSoundVolume.toDouble())
         put("golden_spin_on_click", goldenSpinOnClick)
@@ -521,6 +599,15 @@ class PetConfig(ctx: Context) {
         private const val K_ANIM_GAP = "pet.animation_gap_seconds"
         private const val K_DRAG_PHYSICS = "pet.drag_physics"
         private const val K_THROW_STRENGTH = "pet.throw_strength"
+        private const val K_COLLISION_ENABLED = "pet.collision_enabled"
+        private const val K_COLLISION_RESTITUTION = "pet.collision_restitution"
+        private const val K_COLLISION_FRICTION = "pet.collision_friction"
+        private const val K_COLLISION_MASS_SCALE = "pet.collision_mass_scale"
+        private const val K_COLLISION_IMPULSE_CAP = "pet.collision_impulse_cap"
+        private const val K_COLLISION_SOUND = "pet.collision_sound_enabled"
+        private const val K_COLLISION_VOLUME = "pet.collision_sound_volume"
+        private const val K_COLLISION_SQUASH = "pet.collision_squash_enabled"
+        private const val K_ISLAND_COLLISION = "pet.island_collision_enabled"
         private const val K_CLICK_SOUND = "pet.click_sound"
         private const val K_CLICK_VOLUME = "pet.click_sound_volume"
         private const val K_GOLDEN_SPIN = "pet.golden_spin_on_click"

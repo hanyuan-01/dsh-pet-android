@@ -80,6 +80,24 @@ class PhysicsRuntime {
         trail.clear()
     }
 
+    /**
+     * Replaces the in-flight velocity without restarting the flight.
+     *
+     * Used by the collision world: a hit changes the velocity of a pet that is
+     * already airborne, and calling [startFlight] again would reset [bounced] and
+     * re-run the launch bookkeeping for what is really a mid-flight impulse.
+     */
+    fun setFlightVelocity(velX: Double, velY: Double) {
+        if (!flying) return
+        vx = velX; vy = velY
+    }
+
+    /** Freezes the flight in place (used when a pet settles onto the island). */
+    fun stopFlight() {
+        flying = false
+        vx = 0.0; vy = 0.0
+    }
+
     // ------------------------------------------------------------- stepping
 
     /** Spring follow step while dragging. Returns new (x, y). */

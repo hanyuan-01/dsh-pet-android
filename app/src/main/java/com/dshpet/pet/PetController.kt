@@ -41,6 +41,10 @@ class PetController(
     private var screenW = 1080
     private var screenH = 1920
 
+    /** Screen size, for adapters that clamp the body box. */
+    val screenWidth: Double get() = screenW.toDouble()
+    val screenHeight: Double get() = screenH.toDouble()
+
     @Volatile var paused = false
     @Volatile var probeActive = false
         set(v) {
@@ -360,4 +364,82 @@ class PetController(
     }
 
     private fun nowSec(): Double = System.nanoTime() / 1_000_000_000.0
+
+    // ---------------------------------------------------------- collision
+
+    /**
+     * Whether the collision world should see this pet at all.
+     *
+     * A pet whose window is detached is still alive (its controller keeps
+     * ticking), but it is not on screen — leaving it in the snapshot would let an
+     * invisible body shove the visible ones.
+     */
+    fun collisionVisible(): Boolean = windowAttached && !paused
+
+    /** Set by the service when the overlay window is attached / detached. */
+    @Volatile
+    var windowAttached: Boolean = false
+
+    /** Moves the STAGE origin; the collision body offset is applied by the caller. */
+    fun moveStageTo(x: Double, y: Double) {
+        sprite.posX = x
+        sprite.posY = y
+    }
+
+    /**
+     * Applies a collision impulse.
+     *
+     * The impulse arrives as a velocity in body px/s, which is the same unit the
+     * throw physics uses, so a hit simply becomes the new flight velocity.
+     *
+     * The branch on [PhysicsRuntime.flying] — not on the interaction state — is
+     * load-bearing. The world flips the body to THROWN *before* it writes the
+     * velocity, so keying off the state here would route a freshly-hit walking pet
+     * into `setFlightVelocity`, which only updates an in-progress flight and would
+     * drop the impulse entirely: the pet would flip to THROWN, never move, and
+     * settle back the next tick as if nothing had hit it.
+     */
+    fun applyCollisionVelocity(vx: Double, vy: Double) {
+        if (sprite.interactionState == Interaction.DRAG) return // infinite mass, never moved
+        if (physics.flying) {
+            physics.setFlightVelocity(vx, vy)
+            return
+        }
+        if (kotlin.math.hypot(vx, vy) > Physics.REST_VX) {
+            physics.startFlight(vx, vy)
+            enterThrownByCollision()
+        }
+    }
+
+    /**
+     * Switches to THROWN because another pet or the island hit it.
+     *
+     * Mirrors the desktop `_apply_results`: the state flips, the clip restarts
+     * from frame 0 so the tumble plays from the beginning, and the behaviour
+     * machine is told so it stops trying to run idle/move logic underneath.
+     */
+    fun enterThrownByCollision() {
+        if (sprite.interactionState == Interaction.THROWN) return
+        if (sprite.interactionState == Interaction.DRAG) return
+        sprite.interactionState = Interaction.THROWN
+        behavior.enterThrown(sprite)
+        sprite.frameIndex = 0
+        sprite.frameAccumulator = 0.0
+    }
+
+    /**
+     * Releases a thrown pet that came to rest on the island.
+     *
+     * Without this the pet stays THROWN forever after landing on the island: the
+     * throw physics only knows the screen floor, so its own at-rest test never
+     * fires, the behaviour machine never rebinds, and the clip freezes on its last
+     * frame. The desktop hit exactly this ("碰撞后画面卡住不动").
+     */
+    fun settleFromSupport() {
+        physics.stopFlight()
+        sprite.playbackSpeed = 1f
+        sprite.interactionState = Interaction.NORMAL
+        behavior.onLanded(sprite)
+        savePosition()
+    }
 }

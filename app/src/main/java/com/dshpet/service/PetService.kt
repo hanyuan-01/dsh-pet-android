@@ -21,11 +21,15 @@ import com.dshpet.BuildConfig
 import com.dshpet.capture.ScreenCaptureService
 import com.dshpet.chat.ChatEngine
 import com.dshpet.core.Catalog
+import com.dshpet.core.CollisionBody
+import com.dshpet.core.CollisionEvent
 import com.dshpet.core.PetConfig
+import com.dshpet.core.SpriteCollisionWorld
 import com.dshpet.music.MusicControl
 import com.dshpet.music.MusicListenerService
 import com.dshpet.pet.BubbleWindow
 import com.dshpet.pet.MenuWindow
+import com.dshpet.pet.PetCollisionBody
 import com.dshpet.pet.PetController
 import com.dshpet.pet.PetWindow
 import com.dshpet.pet.QuickLaunchWindow
@@ -96,9 +100,26 @@ class PetService : Service() {
         Thread(r, "pet-io").apply { isDaemon = true }
     }
 
+    private val app: PetApp get() = application as PetApp
+
     /** Extra spawned pets ("再出现一只"). */
     private data class Spawned(val controller: PetController, val window: PetWindow)
     private val spawned = ArrayList<Spawned>()
+
+    /**
+     * The one collision world for this screen.
+     *
+     * Desktop built one world per overlay (per screen) and ticked it inside that
+     * overlay's paint loop. Android has a single overlay service per display, so
+     * one world here covers every pet, including the spawned extras.
+     */
+    private val collision = SpriteCollisionWorld()
+
+    /** Adapter per controller, so the world sees stable ids across ticks. */
+    private val collisionBodies = HashMap<PetController, PetCollisionBody>()
+
+    /** Sound throttle: two pets can trade impulses several ticks in a row. */
+    private var lastCollisionSoundAt = 0L
 
     // --------------------------------------------------------------- setup
 
@@ -146,6 +167,8 @@ class PetService : Service() {
         handler.postDelayed(festivalTick, FESTIVAL_TICK_MS)
         handler.postDelayed(todoTick, TODO_TICK_MS)
         handler.post { festivalCatchUp() }
+
+        collision.addListener { event -> onCollisionEvent(event) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -182,6 +205,7 @@ class PetService : Service() {
             started = true
             controller.start(System.currentTimeMillis())
             window.attach(controller)
+            handler.post(petTick)
             Log.i(TAG, "pet overlay attached")
         }
         when (action) {
@@ -448,7 +472,95 @@ class PetService : Service() {
         window.applyScale(controller)
     }
 
+    // ------------------------------------------------------ shared pet loop
+
+    /**
+     * One frame for EVERY pet, then one collision solve for all of them.
+     *
+     * Why this is not per-window any more: each [PetWindow] used to own a
+     * `Runnable` that advanced its own controller. That is fine while pets are
+     * independent, but the collision world has to see all pets in the same frame
+     * — advancing them at different instants means the solver works from geometry
+     * that is up to one frame stale, and a fast throw can visibly pass through a
+     * pet that has already moved out of the way on its own clock.
+     *
+     * Order within a frame is deliberate:
+     *  1. advance every controller (movement, drag, flight, animation),
+     *  2. solve collisions once against the resulting snapshot,
+     *  3. push frames.
+     *
+     * Solving before drawing means the frame the user sees already contains the
+     * separation the solver applied; doing it after would show one frame of
+     * overlap, which on a 60 Hz overlay reads as a visible twitch.
+     */
+    private val petTick = object : Runnable {
+        override fun run() {
+            val now = System.currentTimeMillis()
+            val all = ArrayList<Spawned>(spawned.size + 1)
+            if (window.isAttached()) all.add(Spawned(controller, window))
+            all.addAll(spawned)
+
+            for (pet in all) {
+                if (pet.window.isAttached()) pet.window.tickOnce(now)
+            }
+
+            stepCollision()
+            handler.postDelayed(this, PET_TICK_MS)
+        }
+    }
+
+    /**
+     * Runs the collision world over every attached pet.
+     *
+     * The world is deliberately fed only pets whose window is attached: a
+     * controller keeps ticking after its window is detached (the 5-minute spawned
+     * pet despawn), and an invisible body in the snapshot would shove the visible
+     * ones around with nothing on screen to explain it.
+     */
+    private fun stepCollision() {
+        val bodies = ArrayList<CollisionBody>(spawned.size + 1)
+        val live = HashSet<PetController>(spawned.size + 1)
+
+        val all = ArrayList<PetController>(spawned.size + 1)
+        all.add(controller)
+        for (s in spawned) all.add(s.controller)
+
+        for (c in all) {
+            if (!c.collisionVisible()) continue
+            live.add(c)
+            val body = collisionBodies.getOrPut(c) { PetCollisionBody(c, app.config) }
+            bodies.add(body)
+        }
+        // forget adapters of pets that are gone, or their ids leak for the
+        // lifetime of the service
+        collisionBodies.keys.retainAll(live)
+
+        if (bodies.size < 2 && !collision.hasStaticMembers) return
+        collision.tick(bodies, PET_TICK_MS / 1000.0)
+    }
+
+    /**
+     * Sound for a real hit.
+     *
+     * The desktop gated this on the pair's own floor (`_hit_floor`: 300 px/s
+     * between pets, 60 against the island, scaled by the smallest member mass) and
+     * played through the same click pack — there is no dedicated collision wav in
+     * either build. The world only emits an event for a real hit, so the floor is
+     * already applied; the only thing left is a rate limit, because two pets
+     * trading impulses for several ticks would otherwise machine-gun the sample.
+     */
+    private fun onCollisionEvent(event: CollisionEvent) {
+        val cfg = app.config
+        if (!cfg.collisionSoundEnabled) return
+        val now = System.currentTimeMillis()
+        if (now - lastCollisionSoundAt < COLLISION_SOUND_GAP_MS) return
+        lastCollisionSoundAt = now
+        app.sounds.play("click", cfg.collisionSoundVolume)
+    }
+
     override fun onDestroy() {
+        handler.removeCallbacks(petTick)
+        collisionBodies.clear()
         window.detach()
         bubble.hide()
         menu.dismiss()
@@ -1258,6 +1370,24 @@ class PetService : Service() {
         private const val TAG = "PetService"
         private const val CHANNEL_ID = "dshpet_overlay"
         private const val NOTIF_ID = 1001
+
+        /**
+         * Shared frame interval, ~60 fps.
+         *
+         * The pet itself advances at 24 fps inside the controller; the extra
+         * ticks exist for drag/flight smoothness and for the collision solve,
+         * which needs sub-frame positions to keep fast throws from tunnelling.
+         */
+        private const val PET_TICK_MS = 16L
+
+        /**
+         * Minimum gap between two collision sounds.
+         *
+         * Matches the desktop `_THROTTLE_S = 0.08` in `pet/sprite_sound.py`: two
+         * pets trading impulses for several consecutive ticks would otherwise
+         * machine-gun the sample into a buzz.
+         */
+        private const val COLLISION_SOUND_GAP_MS = 80L
 
         /** Desktop `VoiceChimeService.TICK_INTERVAL_MS`. */
         private const val CHIME_TICK_MS = 20_000L

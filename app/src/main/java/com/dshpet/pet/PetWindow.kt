@@ -109,22 +109,32 @@ class PetWindow(
         syncWindowPosition(c)
     }
 
-    private val renderTick = object : Runnable {
-        override fun run() {
-            val c = controller ?: return
-            val now = System.currentTimeMillis()
-            val changed = c.advance(now)
-            if (changed || !firstFrameDrawn) {
-                pushFrame(c)
-            }
-            handler.postDelayed(this, FRAME_INTERVAL_MS)
+    /**
+     * One frame of this window: advance the controller, then draw.
+     *
+     * The tick used to live in a per-window `Runnable`, which was correct while
+     * every pet was independent. It is not any more: the collision world has to
+     * see all pets in the SAME frame, or two pets that should have hit each other
+     * get advanced at different times and the solver works from stale geometry.
+     * So the loop now belongs to [com.dshpet.service.PetService] and calls this.
+     *
+     * Returns true when the frame was pushed.
+     */
+    fun tickOnce(nowMs: Long): Boolean {
+        val c = controller ?: return false
+        val changed = c.advance(nowMs)
+        if (changed || !firstFrameDrawn) {
+            pushFrame(c)
+            return true
         }
+        return false
     }
 
     private var firstFrameDrawn = false
 
     fun attach(c: PetController) {
         controller = c
+        c.windowAttached = true
         rect = c.windowRect()
         root.removeAllViews()
         root.addView(view, FrameLayout.LayoutParams(rect[2], rect[3]))
@@ -154,10 +164,10 @@ class PetWindow(
         attached = true
         firstFrameDrawn = false
         pushFrame(c)
-        handler.post(renderTick)
     }
 
     fun detach() {
+        controller?.windowAttached = false
         handler.removeCallbacksAndMessages(null)
         if (attached) {
             try { wm.removeView(root) } catch (_: Throwable) { }
