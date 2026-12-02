@@ -121,6 +121,9 @@ class PetService : Service() {
     /** Sound throttle: two pets can trade impulses several ticks in a row. */
     private var lastCollisionSoundAt = 0L
 
+    /** True while [petTick] is queued, so the loop is never posted twice. */
+    private var tickRunning = false
+
     // --------------------------------------------------------------- setup
 
     override fun onCreate() {
@@ -205,13 +208,13 @@ class PetService : Service() {
             started = true
             controller.start(System.currentTimeMillis())
             window.attach(controller)
-            handler.post(petTick)
+            startTick()
             Log.i(TAG, "pet overlay attached")
         }
         when (action) {
             ACTION_RELOAD -> reloadFromConfig()
             ACTION_HIDE -> window.detach()
-            ACTION_SHOW -> if (!window.isAttached()) window.attach(controller)
+            ACTION_SHOW -> if (!window.isAttached()) { window.attach(controller); startTick() }
             ACTION_PLAY_CLICK -> controller.playOnce("click_joy")
             ACTION_MENU -> intent.getStringExtra(EXTRA_ID)?.let { onMenuAction(it) }
             // 自检入口只在 Debug 构建里存在：它们能注入动画、改写待办存储、伪造
@@ -282,7 +285,7 @@ class PetService : Service() {
         controller.setThrowStrength(app.config.throwStrength)
         controller.setScreen(screenW(), screenH())
         window.applyScale(controller)
-        if (!window.isAttached()) window.attach(controller)
+        if (!window.isAttached()) { window.attach(controller); startTick() }
     }
 
     /**
@@ -495,18 +498,59 @@ class PetService : Service() {
      */
     private val petTick = object : Runnable {
         override fun run() {
+            // This tick is no longer pending: clear the flag before any work so a
+            // re-entrant [startTick] (attach during a touch callback, say) can
+            // queue the next frame instead of being swallowed.
+            tickRunning = false
             val now = System.currentTimeMillis()
             val all = ArrayList<Spawned>(spawned.size + 1)
             if (window.isAttached()) all.add(Spawned(controller, window))
             all.addAll(spawned)
 
+            // 1) advance every pet by the same frame
+            val changed = ArrayList<Boolean>(all.size)
+            var anyAttached = false
             for (pet in all) {
-                if (pet.window.isAttached()) pet.window.tickOnce(now)
+                if (!pet.window.isAttached()) {
+                    changed.add(false)
+                    continue
+                }
+                anyAttached = true
+                changed.add(pet.window.advance(now))
             }
 
+            // 2) one solve over the whole set
             stepCollision()
-            handler.postDelayed(this, PET_TICK_MS)
+
+            // 3) draw what moved, now that positions are final for this frame.
+            // A shove must repaint even when the pet's own frame step reported no
+            // change: a settled pet reports false forever, so without the moved
+            // set it would slide across the screen without ever being redrawn.
+            // A paused pet has no body in the world, so it falls back to its own
+            // change flag — it must still be drawn, just never shoved.
+            val moved = collision.lastMovedIds
+            for (i in all.indices) {
+                val pet = all[i]
+                if (!pet.window.isAttached()) continue
+                val body = collisionBodies[pet.controller]
+                val shoved = body != null && moved.contains(collision.memberId(body))
+                pet.window.draw(changed[i] || shoved)
+            }
+
+            // Nothing is on screen, so there is nothing to animate. The old loop
+            // lived inside each window and died with it; this one belongs to the
+            // service, so it must stop itself or a hidden pet keeps burning a
+            // frame's worth of work 60 times a second. Any attach path calls
+            // [startTick] again, so hiding and showing resumes cleanly.
+            if (anyAttached) startTick()
         }
+    }
+
+    /** Starts the shared frame loop unless it is already queued. */
+    private fun startTick() {
+        if (tickRunning) return
+        tickRunning = true
+        handler.post(petTick)
     }
 
     /**
@@ -560,6 +604,7 @@ class PetService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(petTick)
+        tickRunning = false
         collisionBodies.clear()
         window.detach()
         bubble.hide()
@@ -1224,6 +1269,9 @@ class PetService : Service() {
         val w = PetWindow(this, app.library, app.config)
         w.attach(c)
         spawned += Spawned(c, w)
+        // A spawned pet can be the first thing on screen (the main window may be
+        // hidden), and the loop stops itself when nothing is attached.
+        startTick()
         showBubble("又来了一只！一共 " + (spawned.size + 1) + " 只", 3000)
         handler.postDelayed({
             if (w.isAttached()) {

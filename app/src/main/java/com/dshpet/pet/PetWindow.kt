@@ -110,25 +110,38 @@ class PetWindow(
     }
 
     /**
-     * One frame of this window: advance the controller, then draw.
+     * Advance this window's controller by one frame, without drawing.
      *
      * The tick used to live in a per-window `Runnable`, which was correct while
      * every pet was independent. It is not any more: the collision world has to
      * see all pets in the SAME frame, or two pets that should have hit each other
      * get advanced at different times and the solver works from stale geometry.
-     * So the loop now belongs to [com.dshpet.service.PetService] and calls this.
+     * So the loop now belongs to [com.dshpet.service.PetService].
      *
-     * Returns true when the frame was pushed.
+     * Advance and draw are separate calls on purpose. The service advances every
+     * pet, then runs the collision solve, then asks each window to draw: drawing
+     * first would put the pre-separation position on screen and the correction
+     * would land one frame later, which on a 60 Hz overlay reads as a twitch.
+     *
+     * Returns true when this frame changed something worth redrawing.
      */
-    fun tickOnce(nowMs: Long): Boolean {
+    fun advance(nowMs: Long): Boolean {
         val c = controller ?: return false
-        val changed = c.advance(nowMs)
+        return c.advance(nowMs)
+    }
+
+    /** Draw the current frame if it changed (or if nothing has been drawn yet). */
+    fun draw(changed: Boolean): Boolean {
+        val c = controller ?: return false
         if (changed || !firstFrameDrawn) {
             pushFrame(c)
             return true
         }
         return false
     }
+
+    /** Advance and draw in one step; used by callers with no collision pass. */
+    fun tickOnce(nowMs: Long): Boolean = draw(advance(nowMs))
 
     private var firstFrameDrawn = false
 

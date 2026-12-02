@@ -265,6 +265,7 @@ class SpriteCollisionWorld(
         prunePositionOnlyMembers(members.map { it.runtimeId }.toSet())
 
         var results: List<CollisionMath.ImpulseResult> = emptyList()
+        var moved: Set<String> = emptySet()
         if (members.size >= 2) {
             val swept = sweptCollisions(members)
             val solved = CollisionMath.solveMultiBodyCollision(
@@ -280,7 +281,7 @@ class SpriteCollisionWorld(
             )
             results = solved.impulses
             overlapHistory = solved.overlapHistory.toMutableMap()
-            applyResults(results, bodyById, solved.combined)
+            moved = applyResults(results, bodyById, solved.combined)
         }
         settleSupported(members, bodyById)
         prevCircles = members.associate { it.runtimeId to (it.circles ?: emptyList()) }.toMutableMap()
@@ -288,8 +289,19 @@ class SpriteCollisionWorld(
         lastMotionSig = sig
         staticDirty = false
         lastResults = results
+        lastMovedIds = moved
         return results
     }
+
+    /**
+     * Members the last [tick] physically moved.
+     *
+     * The caller needs this to redraw: a settled pet reports "nothing changed"
+     * from its own frame step, so without it a shove would move the sprite and
+     * never repaint until the pet happened to animate again.
+     */
+    var lastMovedIds: Set<String> = emptySet()
+        private set
 
     // ------------------------------------------------------------ identity
 
@@ -531,12 +543,15 @@ class SpriteCollisionWorld(
         results: List<CollisionMath.ImpulseResult>,
         bodyById: Map<String, CollisionBody>,
         combined: Map<String, DoubleArray>,
-    ) {
+    ): Set<String> {
         // identity hash -> accumulated [dvx, dvy], plus the body it belongs to
         val dvAcc = HashMap<Int, DoubleArray>()
         val dvBodies = HashMap<Int, CollisionBody>()
         val fired = ArrayList<CollisionMath.ImpulseResult>()
         val suppressedByMember = HashMap<String, DoubleArray>()
+
+        /** Members this tick actually moved — the caller must redraw those. */
+        val movedIds = HashSet<String>()
 
         for (res in results) {
             val bodyA = bodyById[res.a] ?: continue
@@ -607,7 +622,7 @@ class SpriteCollisionWorld(
                     totalDy -= cut[1]
                 }
             }
-            translate(body, totalDx, totalDy)
+            if (translate(body, totalDx, totalDy)) movedIds.add(memberId)
         }
 
         // 4) velocity write-back with the soft speed clamp
@@ -641,11 +656,13 @@ class SpriteCollisionWorld(
                 for (listener in listeners.toList()) listener(event)
             }
         }
+        return movedIds
     }
 
-    private fun translate(body: CollisionBody, dx: Double, dy: Double) {
-        if (abs(dx) < 1e-09 && abs(dy) < 1e-09) return
+    private fun translate(body: CollisionBody, dx: Double, dy: Double): Boolean {
+        if (abs(dx) < 1e-09 && abs(dy) < 1e-09) return false
         body.translateBy(dx, dy)
+        return true
     }
 
     // -------------------------------------------------------- island settle

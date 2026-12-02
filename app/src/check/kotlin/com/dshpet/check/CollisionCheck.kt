@@ -470,6 +470,27 @@ fun main() {
         eq("W8 settleCount is 1", pet.normalCount.toDouble(), 1.0)
     }
 
+    // ------------------- W9: a shove is reported so the caller can repaint
+    run {
+        now = 1000.0
+        val world = newWorld()
+        val a = MutableBody("a", 0.0)
+        val b = MutableBody("b", 0.0, top = 10.0)
+        world.tick(listOf(a, b), 0.016)
+        // Both overlap, so both get displaced; neither may be silently moved
+        // without the service knowing to redraw it.
+        checks++
+        if (!world.lastMovedIds.contains("a") || !world.lastMovedIds.contains("b")) {
+            failures++
+            println("FAIL W9: moved bodies must be reported, got ${world.lastMovedIds}")
+        }
+        checks++
+        if (world.lastMovedIds.contains("ghost")) {
+            failures++
+            println("FAIL W9: only bodies that actually moved may be reported")
+        }
+    }
+
     println(if (failures == 0) "OK: $checks checks passed" else "FAILED: $failures of $checks")
     if (failures != 0) kotlin.system.exitProcess(1)
 }
