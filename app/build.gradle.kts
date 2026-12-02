@@ -1,7 +1,39 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// ---------------------------------------------------------------------------
+// 签名凭据不再写死在源码里。
+//
+// 读取顺序：
+//   1. 环境变量 DSH_PET_STORE_PASSWORD / DSH_PET_KEY_PASSWORD / DSH_PET_KEY_ALIAS
+//      （适合 CI 或临时构建）
+//   2. 本地文件 keystore/keystore.properties（已被 .gitignore 排除）
+//
+// 两者都没有时，release 与 debug 都不挂签名配置 —— 构建仍然能跑，
+// 但产出的是未签名包（无法安装/升级）。这是刻意的：宁可构建失败得明显，
+// 也不要把密码重新写回源码。
+// ---------------------------------------------------------------------------
+val keystorePropsFile = rootProject.file("keystore/keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.inputStream().use { load(it) }
+    }
+}
+
+fun credential(envName: String, propName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: keystoreProps.getProperty(propName)?.takeIf { it.isNotBlank() }
+
+val signStorePassword = credential("DSH_PET_STORE_PASSWORD", "storePassword")
+val signKeyPassword = credential("DSH_PET_KEY_PASSWORD", "keyPassword")
+val signKeyAlias = credential("DSH_PET_KEY_ALIAS", "keyAlias") ?: "dshpet"
+val signStoreFile = keystoreProps.getProperty("storeFile")?.let { rootProject.file(it) }
+    ?: rootProject.file("keystore/dshpet.jks")
+val hasSigning = signStorePassword != null && signKeyPassword != null && signStoreFile.exists()
 
 android {
     namespace = "com.dshpet"
@@ -20,21 +52,23 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file("../keystore/dshpet.jks")
-            storePassword = "dshpet2026"
-            keyAlias = "dshpet"
-            keyPassword = "dshpet2026"
+        if (hasSigning) {
+            create("release") {
+                storeFile = signStoreFile
+                storePassword = signStorePassword
+                keyAlias = signKeyAlias
+                keyPassword = signKeyPassword
+            }
         }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            if (hasSigning) signingConfig = signingConfigs.getByName("release")
         }
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasSigning) signingConfig = signingConfigs.getByName("release")
         }
     }
 

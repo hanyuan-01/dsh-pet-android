@@ -2,7 +2,7 @@
 
 > 原项目（只读基准）：`D:\dsh-pet\dsh-pet-standalone-webm-chat`
 > 工程目录：`D:\dsh-pet\android-port` · 交付目录：`D:\dsh-pet\android-port\build-output`
-> 最后更新：2026-12-02 18:20（源码恢复阶段）
+> 最后更新：2026-12-02 20:50（Git 基线 + 安全收尾）
 
 ## 零、当前状态一句话
 
@@ -116,5 +116,56 @@ cd /d D:\dsh-pet\android-port
 D:\dsh-pet\_toolchain\gradle\gradle-8.9\bin\gradle.bat --no-daemon :app:assembleDebug
 ```
 
-签名：`keystore/dshpet.jks`（alias `dshpet`，密码 `dshpet2026`），release 与 debug 同签名。
+签名：`keystore/dshpet.jks`（alias `dshpet`），release 与 debug 同签名。
+**口令不写在源码里**，见第八节「签名与凭据」。
 版本已升到 `1.0.1 (versionCode 2)`，保证能覆盖 1.0.0 安装。
+
+---
+
+## 八、Git 基线与仓库
+
+| 项 | 值 |
+|---|---|
+| 仓库 | **https://github.com/hanyuan-01/dsh-pet-android** |
+| 可见性 | **Private**（已确认，禁止改为 Public） |
+| 默认分支 | `main` |
+| 基线提交 | **`bf5d605e303305dd6f600857224a78a2de645220`** |
+| 提交信息 | `chore: establish source-recovery baseline` |
+| 提交数 | 1（单提交基线，无历史包袱） |
+| 跟踪文件 | 25,734 个，最大单文件 4,196,335 B |
+| 本地工作区 | 干净（`dirty: 0`） |
+
+远端 `origin` 为不带令牌的干净地址。仓库体积约 377 MB，其中 347 MB 是 106 段动画的 webp 素材（未使用 LFS）。
+
+## 九、签名与凭据（安全收尾）
+
+### 口令已移出源码
+
+`app/build.gradle.kts` 不再含任何明文口令。读取顺序：
+
+1. 环境变量 `DSH_PET_STORE_PASSWORD` / `DSH_PET_KEY_PASSWORD` / `DSH_PET_KEY_ALIAS`
+2. 本地文件 `keystore/keystore.properties`（已在 `.gitignore` 中排除）
+
+两者都没有时，构建仍能完成，但产出**未签名包**——刻意让失败明显，而不是把口令写回源码。
+
+已验证：`apksigner verify --print-certs` 显示 `CN=DshPet, OU=Pet, O=DshPet, L=NA, ST=NA, C=CN`，
+与 `build-output\DSH-Pet-android-v1.0.0-release.apk` **同一张证书**，升级覆盖路径未被破坏。
+
+### 历史扫描结果
+
+| 检查项 | 结果 |
+|---|---|
+| 提交历史中的 `.jks` / `.keystore` | 无 |
+| 提交历史中的 `.apk` | 无 |
+| 提交历史中的 `_olddex` / `_tmp_dex` / `*.dex` | 无 |
+| 提交历史中的 GitHub Token（`gho_` / `ghp_` / `github_pat_`） | 无 |
+| 提交历史中的 `sk-` API Key | 无 |
+| 提交历史中的 PEM 私钥 | 无 |
+| 提交历史中的明文口令（原字面量已从本文档移除） | **有**——基线提交 `bf5d605e` 内 `app/build.gradle.kts` 与 `TASK_STATE.md` 各一处，**本次已修复但仍在历史中**，见下方待办 |
+
+### 安全待办（未完成，需人工决定）
+
+- [ ] **基线提交 `bf5d605e` 的历史中仍含明文口令**。本次按要求「不做 amend / reset / rebase / 强制推送」，因此只修复了工作区，历史未改写。该仓库是 Private 且只有 1 个提交，若决定清除，需要重写这唯一一个提交并强制推送（会改变提交哈希）。**在决定之前，该口令应视为已泄露，不要复用到任何其他地方。**
+- [ ] **签名密钥离线双备份尚未执行**。`keystore/dshpet.jks` 与 `keystore/keystore.properties` 目前只存在于本机单一位置，一旦磁盘损坏将永久失去升级签名能力。建议：一份离线介质（U 盘/移动硬盘）+ 一份异地/离线加密存档，两份都需包含 `.jks` 与 `keystore.properties`，并记录 alias `dshpet`。**不要删除或覆盖原始 `.jks`。**
+- [ ] **GitHub Token 权限偏大**：当前为 classic token，scope `repo, user, workflow`。`workflow` 与 `user` 对本仓库并非必需。建议改为 Fine-grained token 并仅授予该仓库的 `Contents: Read and write`，或至少去掉 `workflow`。令牌无过期头（不过期），泄露即长期有效。
+- [ ] **真机测试未做**：全部验证仅在模拟器 emulator-5554（API 29）完成。
