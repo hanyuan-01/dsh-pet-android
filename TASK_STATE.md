@@ -2,7 +2,7 @@
 
 > 原项目（只读基准）：`D:\dsh-pet\dsh-pet-standalone-webm-chat`
 > 工程目录：`D:\dsh-pet\android-port` · 交付目录：`D:\dsh-pet\android-port\build-output`
-> 最后更新：2026-12-02 20:50（Git 基线 + 安全收尾）
+> 最后更新：2026-12-03 00:48（多宠碰撞移植 + 模拟器验证）
 
 ## 零、当前状态一句话
 
@@ -77,6 +77,7 @@
 | 项 | 桌面 | Android 现状 | 等级 |
 |---|---|---|---|
 | 动画总数 | 106（random 89 / events 6 / click 5 / move 3 / drag 1 / idle 1 / turn 1） | 资源已全量编码（347.4 MB / 25423 帧），`clips.json` 106 条，`ClipLibrary` 加载 `loaded 106 clips` | A（代码接入完成，待正式包验证） |
+| 多宠碰撞 | `pet/collision.py` + `pet/sprite_collision.py`，圆链扫掠 + 冲量求解 + 位置分离 | **已移植并在模拟器验证**，见第十二节 | A-（静态岛成员未接，Android 尚无岛 UI） |
 | 动画调度覆盖 | 随机池含 89+6 | `SCHED pool=95 draws=400 distinct=95`，无不可达项 | A |
 | 播放动画子菜单 | 5 类，随机动作按家族分组 | 5 类 + `AnimationGroups`（吃 17 / 余额 6 / 原地 6 / 工作状态 6 / 放 4 / 更多 49，95 条全放置） | A |
 | 主动识屏 | 8 s tick，dwell 45 s，限额器，dHash 判变化 | 15 s tick，同样限额器与 dHash；`HASHSCREEN dist=0 / dist=33` 实测 | A-（缺前台进程名/窗口标题，因此白名单与 agent 占用判定无输入） |
@@ -227,3 +228,66 @@ Ignoring user-specified -destkeypass value.
 1.0.0 是早期仅含 11 段动画的版本；当前已扩到 106 段（桌面 4.4.0 的完整动作集），体积增长是**内容真实增长**，不是打包缺陷。
 
 不是故障，但 393 MB 对手机安装不友好，后续可考虑：按需分包、降低帧分辨率、或改用视频/图集格式。**本阶段不动资源**（按要求冻结动画资源）。
+
+## 十二、多宠碰撞移植（2026-12-03）
+
+Android 侧此前**完全没有碰撞代码**：多只桌宠可以互相穿模叠在一起。本轮把桌面 4.4.0 的
+`pet/collision.py`（纯数学层）与 `pet/sprite_collision.py`（世界/调度层）移植过来。
+
+### 新增文件
+
+| 文件 | 作用 |
+|---|---|
+| `core/CollisionMath.kt` | `collision.py` 的 1:1 移植：圆链/椭圆检测、扫掠 TOI、冲量求解、位置分离、多体合并 |
+| `core/SpriteCollisionWorld.kt` | 世界与调度：成员快照、拖拽速度采样、静态成员、事件、静止豁免 |
+| `pet/PetCollisionBody.kt` | 把 `PetController` 适配成碰撞体；含静态岛成员的同步/注销 |
+| `app/src/check/.../CollisionCheck.kt` | 73 项断言的纯 JVM 自检（不需要设备） |
+
+### 关键数值（全部由反编译模块**执行**得到，不是读文档）
+
+- `calculate_mass`：`(10,10)=1.0`、`(20,20,base10,10)=2.5`、`(10,10,scale0.5)=0.5`
+- `capsule_circles(0,0,400,80,44)` → **18 个圆**，首 `[22,22,22]`，末 `[378,22,22]`
+- `soft_clamp_speed`：`(6000,6000)=3792.72`、`(12000,6000)=5187.99` —— 从上限**下方**饱和，不是直接截断到上限
+- 冲量探针：宠物→宠物 `546.0`；宠物(普通)→岛 `1380.0`；宠物(被撞飞)→岛 `1092.0`；宠物→被拖拽 `600.0`
+
+### 移植过程中修掉的真实缺陷（每个都由自检或重读代码发现）
+
+1. **被撞飞宠物撞岛**：`solve_collision_impulse` 的字节码里没有 else 分支，`static_involved && dynamic_thrown` 时恢复系数保持原值。我最初写成 `e = 0.0`，导致撞岛不弹。
+2. **速度写入必须原子**：拆成 `velocityX` / `velocityY` 两次赋值时，先写 `vx` 可能落到 `REST_VX` 以下被丢弃，再写 `vy` 会启动一次丢了 `vx` 的飞行。改为 `setVelocity(vx, vy)`。
+3. **状态时序**：世界先把 `interactionState` 置为 `THROWN` 再写速度，所以按状态分支会把行走中的宠物送进 `setFlightVelocity`（只更新已在进行的飞行）→ 冲量被吞。改为按 `physics.flying` 分支。
+4. **先画后解**：原来每帧先画再解算，分离晚一帧，60 Hz 下能看到抖动。拆成 `advance()` / `draw()` 两段。
+5. **隐藏后循环不停**：窗口自带 Runnable 会随窗口消失，服务级循环却在空转。改为 `startTick()` 自停。
+6. **静止宠物被推动后不重绘**：`advance()` 对静止宠物永远返回 false，被撞后精灵位移但画面不刷新，表现为一张滑动的静止图。改为用 `lastMovedIds` 强制重绘。
+7. **跳过分支留下陈旧 moved 集合**：静止豁免直接 return，`lastMovedIds` 没清空，被推过一次的宠物会永久重绘。自检 W10 覆盖。
+8. **单宠时提前 return**：另一只宠物消失后同样留下陈旧集合。世界在单体下本来就不做解算，改为无条件 tick。
+9. **设置不传播到子宠物**：`reloadFromConfig()` 只推给主宠物，`禁止走动` 与 `尺寸` 对子宠物无效。模拟器上实测三只全部停止（最大 6 px 抖动）。
+
+### 模拟器验证（emulator-5554, API 29）
+
+拖拽宠物 2 撞向宠物 3，宠物 3 又撞到宠物 4，链式反应日志：
+
+```
+collision pet-3a048b9 x pet-993961a j=2495.4 n=(0.64,-0.77)
+collision pet-3a048b9 x pet-993961a j=3137.4 n=(0.88,-0.47)
+collision pet-993961a x pet-fadc18c j=1376.2 n=(0.91,0.41)
+collision pet-3a048b9 x pet-993961a j=2937.5 n=(1.00,0.02)
+collision pet-993961a x pet-fadc18c j=1714.3 n=(1.00,0.06)
+```
+
+三只最终停在互不重叠的 x=544 / 214 / 925。**仍需真机复验。**
+
+### 尚未移植
+
+- **静态岛成员**（`pet/island/collision.py`）：适配层 `IslandCollision` 已写好并有自检覆盖，但 Android 还没有「岛」这个 UI 元素，无处挂载。
+- 碰撞音效复用了 `click` 音包（桌面也没有专门的碰撞 wav，两侧同源）。
+
+### 自检怎么跑（不需要设备）
+
+```powershell
+$java='D:\dsh-pet\_toolchain\jdk\jdk-17.0.21.1+2\bin\java.exe'
+$kc="$env:USERPROFILE\.gradle\caches\...\kotlin-compiler-embeddable-1.9.24.jar"
+# 四个 jar 见 README 里的完整路径；漏掉 trove4j 会 ClassNotFoundException: gnu.trove.THashMap
+& $java -cp "$kc;$std;$ann;$trove" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -classpath $std `
+  -d $out Catalog.kt Sprite.kt Physics.kt CollisionMath.kt SpriteCollisionWorld.kt PhysicsRuntime.kt CollisionCheck.kt
+& $java -cp "$out;$std" com.dshpet.check.CollisionCheckKt   # -> OK: 73 checks passed
+```
