@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Semantic colour tokens, LIGHT theme (default).
+
+  Why tokens and not raw hex at the call sites: the old settings screen hard-coded
+  text colours and inherited a dark window background from the theme, which made
+  every label unreadable in light mode. Every colour the settings UI uses now comes
+  from this file, and values-night/ repeats the SAME token names with dark values,
+  so the UI is readable in both modes without a second layout.
+
+  Contrast targets (WCAG AA, normal text 4.5:1): text_primary on surface ≈ 14:1,
+  text_secondary on surface ≈ 7:1, on_accent on accent ≈ 5.3:1.
+-->
+<resources>
+    <!-- surfaces: warm off-white page, near-white cards so a card reads as raised -->
+    <color name="bg_page">#FFF6F2EA</color>
+    <color name="bg_card">#FFFFFDF9</color>
+    <color name="bg_card_alt">#FFF9F5EE</color>
+    <color name="border">#FFE3DACB</color>
+    <color name="divider">#FFEDE5D8</color>
+
+    <!-- text -->
+    <color name="text_primary">#FF2B2620</color>
+    <color name="text_secondary">#FF5E5549</color>
+    <color name="text_disabled">#FF9C9488</color>
+
+    <!-- accent: deep-sea blue, the character's own palette -->
+    <color name="accent">#FF1F6FB2</color>
+    <color name="accent_pressed">#FF185A92</color>
+    <color name="accent_soft">#FFE4EFF9</color>
+    <color name="on_accent">#FFFFFFFF</color>
+
+    <!-- state -->
+    <color name="ok">#FF2E7D5B</color>
+    <color name="warn">#FFB4651A</color>
+    <color name="danger">#FFB3382F</color>
+
+    <!-- controls -->
+    <color name="switch_track_off">#FFD8CFC2</color>
+    <color name="switch_track_on">#FF1F6FB2</color>
+    <color name="switch_thumb">#FFFFFFFF</color>
+    <color name="seek_track">#FFE3DACB</color>
+    <color name="seek_progress">#FF1F6FB2</color>
+    <color name="ripple">#231F6FB2</color>
+</resources>

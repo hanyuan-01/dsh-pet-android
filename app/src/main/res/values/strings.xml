@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DSH-Pet</string>
+
+    <string name="notif_channel_name">桌宠运行中</string>
+    <string name="notif_channel_desc">保持桌宠在其他应用上层显示</string>
+    <string name="notif_title">DSH-Pet 正在运行</string>
+    <string name="notif_text">点击打开控制面板</string>
+    <string name="action_stop">收起桌宠</string>
+    <string name="action_settings">设置</string>
+    <string name="action_chat">聊天</string>
+    <string name="action_start">启动桌宠</string>
+
+    <string name="main_intro">桌宠需要「悬浮窗」权限才能显示在其他应用之上。建议同时开启通知与电池白名单，避免被系统清理。</string>
+    <string name="main_status">悬浮窗 %1$s　通知 %2$s　电池白名单 %3$s</string>
+    <string name="perm_overlay">① 授予悬浮窗权限</string>
+    <string name="perm_notification">② 允许通知</string>
+    <string name="perm_battery">③ 关闭电池优化</string>
+
+    <string name="menu_title">桌宠菜单</string>
+    <string name="menu_chat">聊天</string>
+    <string name="menu_look_screen">看看屏幕</string>
+    <string name="menu_screen_capture">截图识别</string>
+    <string name="menu_animations">动画</string>
+    <string name="menu_character">角色</string>
+    <string name="menu_speed">播放速度</string>
+    <string name="menu_size">大小</string>
+    <string name="menu_music">音乐</string>
+    <string name="menu_pet_controls">桌宠控制</string>
+    <string name="menu_tools">工具与帮助</string>
+    <string name="menu_agent_link">智能体联动</string>
+    <string name="menu_todo">待办</string>
+    <string name="menu_quiet">安静模式</string>
+    <string name="menu_weather">天气</string>
+    <string name="menu_divination">今日运势</string>
+    <string name="menu_settings">设置</string>
+    <string name="menu_quit">收起桌宠</string>
+</resources>

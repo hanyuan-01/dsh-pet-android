@@ -1,0 +1,53 @@
+ojingjing	厉害了我的鲸
+chat	AI 对话
+look_screen	看看屏幕
+screen_capture	截图提问
+animations_hub	播放动画
+character	切换角色
+playback_speed	播放速率
+size	大小
+drag_physics	拖动物理
+no_move	不移动
+on_top	窗口置顶
+autostart	开机自启
+return_corner	回到右下角
+hide_pet	隐藏桌宠
+spawn_pet	生小肥鱼
+clear_spawned_pets	退出子肥鱼
+golden_spin	黄金回旋
+edge_probe	边缘探头
+music	音乐
+music_pause	暂停 / 播放
+music_next	切歌
+music_prev	上一首
+music_quit	退出音乐模式
+music_open_netease	打开网易云并播放
+music_open_qqmusic	打开QQ音乐并播放
+music_open_kugou	打开酷狗音乐并播放
+music_open_soda	打开汽水音乐并播放
+music_lyric_align	歌词对齐
+agent_cost	显示本轮消费
+quick_launch	快捷启动
+balance	DeepSeek 余额
+memory_trim	回收内存
+harness	启动 DeepSeek Harness
+deepseek_web	打开网页版 DeepSeek
+enabled	当前功能未启用
+bool	音乐相关菜单项是否出现：只看设置里有没有开启歌词功能。
+music_align_ready	AI 对话
+close_on_trigger	播放动画
+leaf_role_icons	桌宠设置
+close_on_trigger	待办提醒
+close_on_trigger	立即报时
+callback	布尔开关菜单项的规约工厂：按配置当前值翻转标签，点击回回调。
+close_on_trigger	「网络信息」入口的运行时启用态：设置里开着才可用（默认开）。
+voice_chime_enabled	关闭语音报时
+festival_reminder_enabled	关闭节日提醒
+on_toggle_festival	今日节日
+close_on_trigger	「抽支签」：每天一支，点开即出（当天再点显示同一支）。
+close_on_trigger	检查更新
+close_on_trigger	GitHub 项目页
+close_on_trigger	夸克网盘下载
+enabled	彩蛋入口已在设置中停用
+quick_launch	尚未配置快捷启动应用
+str	当前不可用

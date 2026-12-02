@@ -1,0 +1,55 @@
+=== 表演一个！
+  class : Lcom/dshpet/service/PetService;
+  method: onMenuAction
+  raw   : 254956: 1a01 11ce                              |0093: const-string v1, "表演一个！" // string@ce11
+
+=== 暂时没有其他动画～
+  class : Lcom/dshpet/service/PetService;
+  method: onMenuAction
+  raw   : 254964: 1a01 c6cd                              |009a: const-string v1, "暂时没有其他动画～" // string@cdc6
+
+=== 当前版本 1.0.0，已是最新
+  class : Lcom/dshpet/service/PetService;
+  method: onMenuAction
+  raw   : 25535a: 1a01 90cd                              |0595: const-string v1, "当前版本 1.0.0，已是最新" // string@cd90
+
+=== 主动看屏幕：开
+  class : Lcom/dshpet/service/PetService;
+  method: onMenuAction
+  raw   : 255470: 1a01 19cd                              |0620: const-string v1, "主动看屏幕：开" // string@cd19
+
+=== 自定义时间点（仅
+  class : Lcom/dshpet/ui/SettingsActivity;
+  method: build
+  raw   : 2606cc: 1a00 0bce                              |0266: const-string v0, "自定义时间点（仅「自定义时间点」生效，如 09:30, 18:00）" // string@ce0b
+
+=== 每天提醒次数（1
+  class : Lcom/dshpet/ui/SettingsActivity;
+  method: build
+  raw   : 2609d8: 1a00 dfcd                              |03ec: const-string v0, "每天提醒次数（1–6，按次数模式生效）" // string@cddf
+
+=== 自定义提醒时间（如
+  class : Lcom/dshpet/ui/SettingsActivity;
+  method: build
+  raw   : 260a90: 1a00 09ce                              |0448: const-string v0, "自定义提醒时间（如 08:00, 20:30）" // string@ce09
+
+=== 打开通知使用权（音乐控制需要）
+  class : Lcom/dshpet/ui/SettingsActivity;
+  method: build
+  raw   : 260c98: 1a03 a4cd                              |054c: const-string v3, "打开通知使用权（音乐控制需要）" // string@cda4
+
+=== 打开应用信息（检查权限）
+  class : Lcom/dshpet/ui/SettingsActivity;
+  method: build
+  raw   : 260cfc: 1a03 a0cd                              |057e: const-string v3, "打开应用信息（检查权限）" // string@cda0
+
+=== （还没有待办）
+  class : Lcom/dshpet/ui/TodoActivity;
+  method: render
+  raw   : 261aa2: 1a02 34ce                              |0089: const-string v2, "（还没有待办）" // string@ce34
+
+=== 添加一条待办…
+  class : Lcom/dshpet/ui/TodoActivity;
+  method: onCreate
+  raw   : 26184c: 1a03 e5cd                              |00b0: const-string v3, "添加一条待办…" // string@cde5
+

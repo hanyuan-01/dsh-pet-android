@@ -1,0 +1,147 @@
+758           0 RESUME                   0
+
+759           2 LOAD_FAST                1 (now)
+              4 JUMP_IF_TRUE_OR_POP     18 (to 42)
+              6 LOAD_GLOBAL              1 (NULL + datetime)
+             18 LOAD_ATTR                1 (now)
+             28 PRECALL                  0
+             32 CALL                     0
+        >>   42 STORE_FAST               1 (now)
+
+765          44 LOAD_FAST                0 (self)
+             46 LOAD_METHOD              2 (_release_stale_busy)
+             68 PRECALL                  0
+             72 CALL                     0
+             82 POP_TOP
+
+766          84 LOAD_FAST                0 (self)
+             86 LOAD_ATTR                3 (_cfg)
+             96 LOAD_METHOD              4 (get)
+            118 LOAD_CONST               1 ('enabled')
+            120 PRECALL                  1
+            124 CALL                     1
+            134 POP_JUMP_FORWARD_IF_TRUE     2 (to 140)
+
+767         136 LOAD_CONST               0 (None)
+            138 RETURN_VALUE
+
+768     >>  140 LOAD_GLOBAL             11 (NULL + chime_slot)
+            152 LOAD_FAST                1 (now)
+            154 LOAD_FAST                0 (self)
+            156 LOAD_ATTR                3 (_cfg)
+            166 PRECALL                  2
+            170 CALL                     2
+            180 STORE_FAST               2 (slot)
+
+769         182 LOAD_FAST                2 (slot)
+            184 POP_JUMP_FORWARD_IF_FALSE   209 (to 604)
+
+770         186 LOAD_FAST                2 (slot)
+            188 LOAD_FAST                0 (self)
+            190 LOAD_ATTR                6 (_last_slot)
+            200 COMPARE_OP               2 (==)
+            206 POP_JUMP_FORWARD_IF_FALSE     2 (to 212)
+
+771         208 LOAD_CONST               0 (None)
+            210 RETURN_VALUE
+
+776     >>  212 LOAD_GLOBAL             15 (NULL + getattr)
+            224 LOAD_FAST                0 (self)
+            226 LOAD_CONST               2 ('yield_slot')
+            228 LOAD_CONST               0 (None)
+            230 PRECALL                  3
+            234 CALL                     3
+            244 STORE_FAST               3 (yield_slot)
+
+777         246 LOAD_GLOBAL             17 (NULL + callable)
+            258 LOAD_FAST                3 (yield_slot)
+            260 PRECALL                  1
+            264 CALL                     1
+            274 POP_JUMP_FORWARD_IF_FALSE    47 (to 370)
+            276 PUSH_NULL
+            278 LOAD_FAST                3 (yield_slot)
+            280 LOAD_FAST                2 (slot)
+            282 PRECALL                  1
+            286 CALL                     1
+            296 POP_JUMP_FORWARD_IF_FALSE    36 (to 370)
+
+778         298 LOAD_FAST                2 (slot)
+            300 LOAD_FAST                0 (self)
+            302 STORE_ATTR               6 (_last_slot)
+
+779         312 LOAD_GLOBAL             18 (logger)
+            324 LOAD_METHOD             10 (info)
+            346 LOAD_CONST               3 ('报时让位给节日提醒：%s')
+            348 LOAD_FAST                2 (slot)
+            350 PRECALL                  2
+            354 CALL                     2
+            364 POP_TOP
+
+780         366 LOAD_CONST               0 (None)
+            368 RETURN_VALUE
+
+781     >>  370 LOAD_FAST                2 (slot)
+            372 LOAD_FAST                0 (self)
+            374 STORE_ATTR               6 (_last_slot)
+
+782         384 LOAD_FAST                0 (self)
+            386 LOAD_ATTR               11 (_precache_bubble)
+            396 STORE_FAST               4 (precache_bubble)
+
+783         398 LOAD_FAST                0 (self)
+            400 LOAD_METHOD             12 (_consume_precache)
+            422 LOAD_FAST                2 (slot)
+            424 PRECALL                  1
+            428 CALL                     1
+            438 STORE_FAST               5 (sentence)
+
+784         440 LOAD_FAST                5 (sentence)
+            442 POP_JUMP_FORWARD_IF_NONE     2 (to 448)
+            444 LOAD_FAST                4 (precache_bubble)
+            446 JUMP_FORWARD             1 (to 450)
+        >>  448 LOAD_CONST               0 (None)
+        >>  450 STORE_FAST               6 (bubble)
+
+785         452 LOAD_CONST               0 (None)
+            454 LOAD_FAST                0 (self)
+            456 STORE_ATTR              11 (_precache_bubble)
+
+786         466 LOAD_FAST                5 (sentence)
+            468 POP_JUMP_FORWARD_IF_NOT_NONE    42 (to 554)
+
+787         470 LOAD_GLOBAL             27 (NULL + build_chime_sentence)
+            482 LOAD_FAST                1 (now)
+            484 LOAD_FAST                0 (self)
+            486 LOAD_ATTR                3 (_cfg)
+            496 PRECALL                  2
+            500 CALL                     2
+            510 STORE_FAST               5 (sentence)
+
+788         512 LOAD_GLOBAL             29 (NULL + build_bubble_sentence)
+            524 LOAD_FAST                1 (now)
+            526 LOAD_FAST                0 (self)
+            528 LOAD_ATTR                3 (_cfg)
+            538 PRECALL                  2
+            542 CALL                     2
+            552 STORE_FAST               6 (bubble)
+
+789     >>  554 LOAD_FAST                0 (self)
+            556 LOAD_METHOD             15 (_fire)
+            578 LOAD_FAST                5 (sentence)
+            580 LOAD_FAST                1 (now)
+            582 LOAD_FAST                6 (bubble)
+            584 PRECALL                  3
+            588 CALL                     3
+            598 POP_TOP
+
+790         600 LOAD_CONST               0 (None)
+            602 RETURN_VALUE
+
+792     >>  604 LOAD_FAST                0 (self)
+            606 LOAD_METHOD             16 (_maybe_precache)
+            628 LOAD_FAST                1 (now)
+            630 PRECALL                  1
+            634 CALL                     1
+            644 POP_TOP
+            646 LOAD_CONST               0 (None)
+            648 RETURN_VALUE

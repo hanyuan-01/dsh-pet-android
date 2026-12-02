@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SeekBar thumb: 18dp disc, bigger than the 6dp rail so it is easy to hit. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/accent" />
+            <size android:width="18dp" android:height="18dp" />
+            <stroke android:width="2dp" android:color="@color/bg_card" />
+        </shape>
+    </item>
+</selector>

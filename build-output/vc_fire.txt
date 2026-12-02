@@ -1,0 +1,508 @@
+==== say_now
+612           0 RESUME                   0
+
+619           2 LOAD_FAST                0 (self)
+              4 LOAD_METHOD              0 (apply_config)
+             26 PRECALL                  0
+             30 CALL                     0
+             40 POP_TOP
+
+620          42 LOAD_GLOBAL              3 (NULL + datetime)
+             54 LOAD_ATTR                2 (now)
+             64 PRECALL                  0
+             68 CALL                     0
+             78 STORE_FAST               2 (now)
+
+621          80 LOAD_FAST                1 (text)
+             82 LOAD_METHOD              3 (strip)
+            104 PRECALL                  0
+            108 CALL                     0
+            118 STORE_FAST               3 (stripped)
+
+622         120 LOAD_FAST                3 (stripped)
+            122 POP_JUMP_FORWARD_IF_FALSE    25 (to 174)
+
+623         124 LOAD_FAST                0 (self)
+            126 LOAD_METHOD              4 (_fire)
+            148 LOAD_FAST                3 (stripped)
+            150 LOAD_FAST                2 (now)
+            152 LOAD_FAST                3 (stripped)
+            154 PRECALL                  3
+            158 CALL                     3
+            168 POP_TOP
+
+624         170 LOAD_CONST               1 (None)
+            172 RETURN_VALUE
+
+625     >>  174 LOAD_FAST                0 (self)
+            176 LOAD_METHOD              4 (_fire)
+            198 LOAD_GLOBAL             11 (NULL + build_chime_sentence)
+            210 LOAD_FAST                2 (now)
+            212 LOAD_FAST                0 (self)
+            214 LOAD_ATTR                6 (_cfg)
+            224 PRECALL                  2
+            228 CALL                     2
+            238 LOAD_FAST                2 (now)
+            240 LOAD_GLOBAL             15 (NULL + build_bubble_sentence)
+            252 LOAD_FAST                2 (now)
+            254 LOAD_FAST                0 (self)
+            256 LOAD_ATTR                6 (_cfg)
+            266 PRECALL                  2
+            270 CALL                     2
+            280 PRECALL                  3
+            284 CALL                     3
+            294 POP_TOP
+            296 LOAD_CONST               1 (None)
+            298 RETURN_VALUE
+==== _fire
+               0 MAKE_CELL                0 (self)
+               2 MAKE_CELL                1 (sentence)
+
+ 928           4 RESUME                   0
+
+ 947           6 LOAD_DEREF               0 (self)
+               8 LOAD_METHOD              0 (_usable_attempts)
+              30 PRECALL                  0
+              34 CALL                     0
+              44 STORE_FAST               7 (attempts)
+
+ 948          46 LOAD_FAST                7 (attempts)
+              48 POP_JUMP_FORWARD_IF_TRUE    22 (to 94)
+
+ 949          50 LOAD_DEREF               0 (self)
+              52 LOAD_METHOD              1 (_notify_missing_tts)
+              74 PRECALL                  0
+              78 CALL                     0
+              88 POP_TOP
+
+ 950          90 LOAD_CONST               1 (None)
+              92 RETURN_VALUE
+
+ 951     >>   94 LOAD_FAST                3 (bubble_text)
+              96 POP_JUMP_FORWARD_IF_NONE     2 (to 102)
+              98 LOAD_FAST                3 (bubble_text)
+             100 JUMP_FORWARD            20 (to 142)
+         >>  102 LOAD_GLOBAL              5 (NULL + build_bubble_sentence)
+             114 LOAD_FAST                2 (now)
+             116 LOAD_DEREF               0 (self)
+             118 LOAD_ATTR                3 (_cfg)
+             128 PRECALL                  2
+             132 CALL                     2
+         >>  142 STORE_FAST               8 (bubble)
+
+ 952         144 LOAD_FAST                6 (respect_quiet)
+             146 POP_JUMP_FORWARD_IF_FALSE    80 (to 308)
+             148 LOAD_DEREF               0 (self)
+             150 LOAD_METHOD              4 (_quiet_muted)
+             172 PRECALL                  0
+             176 CALL                     0
+             186 POP_JUMP_FORWARD_IF_FALSE    60 (to 308)
+
+ 955         188 LOAD_GLOBAL             10 (logger)
+             200 LOAD_METHOD              6 (debug)
+             222 LOAD_CONST               2 ('免打扰期间静音，丢弃本次语音（气泡照旧）：%s')
+             224 LOAD_DEREF               1 (sentence)
+             226 LOAD_CONST               1 (None)
+             228 LOAD_CONST               3 (20)
+             230 BUILD_SLICE              2
+             232 BINARY_SUBSCR
+             242 PRECALL                  2
+             246 CALL                     2
+             256 POP_TOP
+
+ 956         258 LOAD_FAST                4 (show_bubble)
+             260 POP_JUMP_FORWARD_IF_FALSE    21 (to 304)
+
+ 957         262 LOAD_DEREF               0 (self)
+             264 LOAD_METHOD              7 (_bubble)
+             286 LOAD_FAST                8 (bubble)
+             288 PRECALL                  1
+             292 CALL                     1
+             302 POP_TOP
+
+ 958     >>  304 LOAD_CONST               1 (None)
+             306 RETURN_VALUE
+
+ 959     >>  308 LOAD_DEREF               0 (self)
+             310 LOAD_ATTR                8 (_cache_dir)
+             320 LOAD_METHOD              9 (mkdir)
+             342 LOAD_CONST               4 (True)
+             344 LOAD_CONST               4 (True)
+             346 KW_NAMES                 5
+             348 PRECALL                  2
+             352 CALL                     2
+             362 POP_TOP
+
+ 960         364 LOAD_CLOSURE             0 (self)
+             366 LOAD_CLOSURE             1 (sentence)
+             368 BUILD_TUPLE              2
+             370 LOAD_CONST               6 (<code object <listcomp> at 0x0000029B3E360530, file "pet\voice\chime_service.py", line 960>)
+             372 MAKE_FUNCTION            8 (closure)
+             374 LOAD_FAST                7 (attempts)
+             376 GET_ITER
+             378 PRECALL                  0
+             382 CALL                     0
+             392 STORE_FAST               9 (paths)
+
+ 964         394 LOAD_FAST                9 (paths)
+             396 GET_ITER
+         >>  398 FOR_ITER               112 (to 624)
+             400 STORE_FAST              10 (out_path)
+
+ 965         402 LOAD_GLOBAL             21 (NULL + _cache_hit)
+             414 LOAD_FAST               10 (out_path)
+             416 PRECALL                  1
+             420 CALL                     1
+             430 POP_JUMP_FORWARD_IF_TRUE     1 (to 434)
+
+ 966         432 JUMP_BACKWARD           18 (to 398)
+
+ 967     >>  434 LOAD_FAST                5 (role)
+             436 LOAD_GLOBAL             22 (PRECACHE_ROLES)
+             448 CONTAINS_OP              0
+             450 POP_JUMP_FORWARD_IF_FALSE     3 (to 458)
+
+ 970         452 POP_TOP
+             454 LOAD_CONST               1 (None)
+             456 RETURN_VALUE
+
+ 974     >>  458 LOAD_FAST                6 (respect_quiet)
+             460 LOAD_DEREF               0 (self)
+             462 STORE_ATTR              12 (_current_respect_quiet)
+
+ 975         472 LOAD_FAST                4 (show_bubble)
+             474 POP_JUMP_FORWARD_IF_FALSE    37 (to 550)
+
+ 976         476 LOAD_DEREF               0 (self)
+             478 LOAD_METHOD             13 (_play_and_bubble)
+             500 LOAD_GLOBAL             29 (NULL + str)
+             512 LOAD_FAST               10 (out_path)
+             514 PRECALL                  1
+             518 CALL                     1
+             528 LOAD_DEREF               1 (sentence)
+             530 LOAD_FAST                8 (bubble)
+             532 PRECALL                  3
+             536 CALL                     3
+             546 POP_TOP
+             548 JUMP_FORWARD            34 (to 618)
+
+ 978     >>  550 LOAD_DEREF               0 (self)
+             552 LOAD_METHOD             15 (_play_only)
+             574 LOAD_GLOBAL             29 (NULL + str)
+             586 LOAD_FAST               10 (out_path)
+             588 PRECALL                  1
+             592 CALL                     1
+             602 PRECALL                  1
+             606 CALL                     1
+             616 POP_TOP
+
+ 979     >>  618 POP_TOP
+             620 LOAD_CONST               1 (None)
+             622 RETURN_VALUE
+
+ 980     >>  624 LOAD_DEREF               0 (self)
+             626 LOAD_ATTR               16 (_busy)
+             636 POP_JUMP_FORWARD_IF_FALSE    50 (to 738)
+
+ 988         638 LOAD_DEREF               1 (sentence)
+             640 LOAD_FAST                2 (now)
+             642 LOAD_FAST                3 (bubble_text)
+             644 LOAD_FAST                4 (show_bubble)
+             646 LOAD_FAST                5 (role)
+             648 LOAD_FAST                6 (respect_quiet)
+             650 BUILD_TUPLE              6
+             652 LOAD_DEREF               0 (self)
+             654 STORE_ATTR              17 (_queued_fire)
+
+ 989         664 LOAD_GLOBAL             10 (logger)
+             676 LOAD_METHOD             18 (info)
+             698 LOAD_CONST               7 ('语音报时合成在飞，排队待补：%s')
+             700 LOAD_DEREF               1 (sentence)
+             702 LOAD_CONST               1 (None)
+             704 LOAD_CONST               3 (20)
+             706 BUILD_SLICE              2
+             708 BINARY_SUBSCR
+             718 PRECALL                  2
+             722 CALL                     2
+             732 POP_TOP
+
+ 990         734 LOAD_CONST               1 (None)
+             736 RETURN_VALUE
+
+ 991     >>  738 LOAD_CONST               4 (True)
+             740 LOAD_DEREF               0 (self)
+             742 STORE_ATTR              16 (_busy)
+
+ 992         752 LOAD_GLOBAL             39 (NULL + time)
+             764 LOAD_ATTR               20 (monotonic)
+             774 PRECALL                  0
+             778 CALL                     0
+             788 LOAD_DEREF               0 (self)
+             790 STORE_ATTR              21 (_busy_since)
+
+ 993         800 LOAD_FAST                5 (role)
+             802 LOAD_DEREF               0 (self)
+             804 STORE_ATTR              22 (_synthesis_role)
+
+ 994         814 LOAD_FAST                6 (respect_quiet)
+             816 LOAD_DEREF               0 (self)
+             818 STORE_ATTR              23 (_synthesis_respect_quiet)
+
+ 995         828 LOAD_FAST                2 (now)
+             830 LOAD_DEREF               0 (self)
+             832 STORE_ATTR              24 (_synthesis_now)
+
+ 996         842 LOAD_FAST                4 (show_bubble)
+             844 POP_JUMP_FORWARD_IF_FALSE     2 (to 850)
+             846 LOAD_FAST                8 (bubble)
+             848 JUMP_FORWARD             1 (to 852)
+         >>  850 LOAD_CONST               1 (None)
+         >>  852 LOAD_DEREF               0 (self)
+             854 STORE_ATTR              25 (_pending_bubble)
+
+ 999         864 LOAD_CONST               8 (False)
+             866 LOAD_DEREF               0 (self)
+             868 STORE_ATTR              26 (_stopped)
+
+1000         878 LOAD_DEREF               0 (self)
+             880 LOAD_METHOD             27 (_reararm_watchdog)
+             902 PRECALL                  0
+             906 CALL                     0
+             916 POP_TOP
+
+1001         918 LOAD_DEREF               0 (self)
+             920 LOAD_METHOD             28 (_next_synthesis_generation)
+             942 PRECALL                  0
+             946 CALL                     0
+             956 STORE_FAST              11 (generation)
+
+1002         958 LOAD_GLOBAL             59 (NULL + _TTSWorker)
+             970 LOAD_DEREF               1 (sentence)
+             972 LOAD_FAST                7 (attempts)
+             974 LOAD_FAST                9 (paths)
+             976 LOAD_DEREF               0 (self)
+             978 LOAD_METHOD             30 (_worker_callback)
+            1000 LOAD_FAST               11 (generation)
+            1002 PRECALL                  1
+            1006 CALL                     1
+            1016 PRECALL                  4
+            1020 CALL                     4
+            1030 STORE_FAST              12 (worker)
+
+1003        1032 LOAD_FAST               12 (worker)
+            1034 LOAD_METHOD             31 (start)
+            1056 PRECALL                  0
+            1060 CALL                     0
+            1070 POP_TOP
+            1072 LOAD_CONST               1 (None)
+            1074 RETURN_VALUE
+
+Disassembly of <code object <listcomp> at 0x0000029B3E360530, file "pet\voice\chime_service.py", line 960>:
+              0 COPY_FREE_VARS           2
+
+960           2 RESUME                   0
+              4 BUILD_LIST               0
+              6 LOAD_FAST                0 (.0)
+        >>    8 FOR_ITER                24 (to 58)
+             10 STORE_FAST               1 (attempt)
+             12 LOAD_DEREF               2 (self)
+             14 LOAD_METHOD              0 (_cache_path)
+             36 LOAD_DEREF               3 (sentence)
+             38 LOAD_FAST                1 (attempt)
+             40 PRECALL                  2
+             44 CALL                     2
+             54 LIST_APPEND              2
+             56 JUMP_BACKWARD           25 (to 8)
+        >>   58 RETURN_VALUE
+==== _bubble
+1572           0 RESUME                   0
+
+1589           2 LOAD_FAST                0 (self)
+               4 LOAD_ATTR                0 (_cfg)
+              14 LOAD_METHOD              1 (get)
+              36 LOAD_CONST               1 ('show_bubble')
+              38 LOAD_CONST               2 (True)
+              40 PRECALL                  2
+              44 CALL                     2
+              54 POP_JUMP_FORWARD_IF_TRUE     2 (to 60)
+
+1590          56 LOAD_CONST               3 (None)
+              58 RETURN_VALUE
+
+1591     >>   60 LOAD_CONST               4 (2)
+              62 LOAD_CONST               5 (('window_alerts',))
+              64 IMPORT_NAME              2
+              66 IMPORT_FROM              3 (window_alerts)
+              68 STORE_FAST               2 (window_alerts)
+              70 POP_TOP
+
+1592          72 LOAD_FAST                0 (self)
+              74 LOAD_ATTR                4 (_app)
+              84 STORE_FAST               3 (app)
+
+1593          86 LOAD_GLOBAL             11 (NULL + getattr)
+              98 LOAD_FAST                3 (app)
+             100 LOAD_CONST               6 ('win')
+             102 LOAD_CONST               3 (None)
+             104 PRECALL                  3
+             108 CALL                     3
+             118 STORE_FAST               4 (win)
+
+1598         120 LOAD_FAST                4 (win)
+             122 POP_JUMP_FORWARD_IF_NONE    44 (to 212)
+             124 LOAD_FAST                2 (window_alerts)
+             126 LOAD_METHOD              6 (quiet_blocked)
+             148 LOAD_FAST                4 (win)
+             150 PRECALL                  1
+             154 CALL                     1
+             164 POP_JUMP_FORWARD_IF_FALSE    23 (to 212)
+
+1599         166 LOAD_FAST                2 (window_alerts)
+             168 LOAD_METHOD              7 (defer_quiet)
+             190 LOAD_FAST                1 (text)
+             192 PRECALL                  1
+             196 CALL                     1
+             206 POP_TOP
+
+1600         208 LOAD_CONST               3 (None)
+             210 RETURN_VALUE
+
+1601     >>  212 LOAD_FAST                4 (win)
+             214 POP_JUMP_FORWARD_IF_NONE   190 (to 596)
+             216 LOAD_FAST                4 (win)
+             218 LOAD_METHOD              8 (isVisible)
+             240 PRECALL                  0
+             244 CALL                     0
+             254 POP_JUMP_FORWARD_IF_FALSE   170 (to 596)
+
+1602         256 LOAD_FAST                2 (window_alerts)
+             258 LOAD_METHOD              9 (sprite_in_flight)
+             280 LOAD_FAST                4 (win)
+             282 PRECALL                  1
+             286 CALL                     1
+             296 POP_JUMP_FORWARD_IF_FALSE     2 (to 302)
+
+1603         298 LOAD_CONST               3 (None)
+             300 RETURN_VALUE
+
+1604     >>  302 LOAD_FAST                2 (window_alerts)
+             304 LOAD_METHOD             10 (bubble_blocked)
+             326 LOAD_FAST                4 (win)
+             328 PRECALL                  1
+             332 CALL                     1
+             342 POP_JUMP_FORWARD_IF_FALSE    25 (to 394)
+
+1605         344 LOAD_FAST                0 (self)
+             346 LOAD_METHOD             11 (_bubble_in_slot)
+             368 LOAD_FAST                4 (win)
+             370 LOAD_FAST                1 (text)
+             372 PRECALL                  2
+             376 CALL                     2
+             386 POP_JUMP_FORWARD_IF_FALSE     2 (to 392)
+
+1606         388 LOAD_CONST               3 (None)
+             390 RETURN_VALUE
+
+1605     >>  392 JUMP_FORWARD           101 (to 596)
+
+1608     >>  394 NOP
+
+1609         396 LOAD_FAST                4 (win)
+             398 LOAD_METHOD             12 (show_bubble)
+             420 LOAD_FAST                1 (text)
+             422 LOAD_FAST                0 (self)
+             424 LOAD_ATTR               13 (BUBBLE_DURATION_MS)
+             434 KW_NAMES                 7
+             436 PRECALL                  2
+             440 CALL                     2
+             450 POP_JUMP_FORWARD_IF_FALSE     2 (to 456)
+
+1610         452 LOAD_CONST               3 (None)
+             454 RETURN_VALUE
+
+1609     >>  456 JUMP_FORWARD            42 (to 542)
+         >>  458 PUSH_EXC_INFO
+
+1611         460 LOAD_GLOBAL             28 (Exception)
+             472 CHECK_EXC_MATCH
+             474 POP_JUMP_FORWARD_IF_FALSE    29 (to 534)
+             476 POP_TOP
+
+1612         478 LOAD_GLOBAL             30 (logger)
+             490 LOAD_METHOD             16 (exception)
+             512 LOAD_CONST               8 ('气泡展示失败')
+             514 PRECALL                  1
+             518 CALL                     1
+             528 POP_TOP
+             530 POP_EXCEPT
+             532 JUMP_FORWARD             4 (to 542)
+
+1611     >>  534 RERAISE                  0
+         >>  536 COPY                     3
+             538 POP_EXCEPT
+             540 RERAISE                  1
+
+1613     >>  542 LOAD_GLOBAL             30 (logger)
+             554 LOAD_METHOD             17 (warning)
+             576 LOAD_CONST               9 ('报时气泡未上屏（多半是提醒占着气泡位），改道桌面通知：%s')
+             578 LOAD_FAST                1 (text)
+             580 PRECALL                  2
+             584 CALL                     2
+             594 POP_TOP
+
+1614     >>  596 LOAD_GLOBAL             11 (NULL + getattr)
+             608 LOAD_FAST                3 (app)
+             610 LOAD_CONST              10 ('system_notify')
+             612 LOAD_CONST               3 (None)
+             614 PRECALL                  3
+             618 CALL                     3
+             628 STORE_FAST               5 (notify)
+
+1615         630 LOAD_GLOBAL             37 (NULL + callable)
+             642 LOAD_FAST                5 (notify)
+             644 PRECALL                  1
+             648 CALL                     1
+             658 POP_JUMP_FORWARD_IF_FALSE    58 (to 776)
+
+1616         660 NOP
+
+1617         662 PUSH_NULL
+             664 LOAD_FAST                5 (notify)
+             666 LOAD_CONST              11 ('语音报时')
+             668 LOAD_FAST                1 (text)
+             670 PRECALL                  2
+             674 CALL                     2
+             684 POP_TOP
+             686 LOAD_CONST               3 (None)
+             688 RETURN_VALUE
+         >>  690 PUSH_EXC_INFO
+
+1618         692 LOAD_GLOBAL             28 (Exception)
+             704 CHECK_EXC_MATCH
+             706 POP_JUMP_FORWARD_IF_FALSE    30 (to 768)
+             708 POP_TOP
+
+1619         710 LOAD_GLOBAL             30 (logger)
+             722 LOAD_METHOD             16 (exception)
+             744 LOAD_CONST              12 ('桌面通知失败')
+             746 PRECALL                  1
+             750 CALL                     1
+             760 POP_TOP
+             762 POP_EXCEPT
+             764 LOAD_CONST               3 (None)
+             766 RETURN_VALUE
+
+1618     >>  768 RERAISE                  0
+         >>  770 COPY                     3
+             772 POP_EXCEPT
+             774 RERAISE                  1
+
+1615     >>  776 LOAD_CONST               3 (None)
+             778 RETURN_VALUE
+ExceptionTable:
+  396 to 450 -> 458 [0]
+  458 to 528 -> 536 [1] lasti
+  534 to 534 -> 536 [1] lasti
+  662 to 684 -> 690 [0]
+  690 to 760 -> 770 [1] lasti
+  768 to 768 -> 770 [1] lasti

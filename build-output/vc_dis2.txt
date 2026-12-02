@@ -1,0 +1,135 @@
+=== _period_cn ===
+457           0 RESUME                   0
+
+459           2 LOAD_FAST                0 (hour)
+              4 LOAD_CONST               1 (5)
+              6 COMPARE_OP               0 (<)
+             12 POP_JUMP_FORWARD_IF_FALSE     2 (to 18)
+             14 LOAD_CONST               2 ('凌晨')
+             16 JUMP_FORWARD            33 (to 84)
+        >>   18 LOAD_FAST                0 (hour)
+             20 LOAD_CONST               3 (9)
+             22 COMPARE_OP               0 (<)
+             28 POP_JUMP_FORWARD_IF_FALSE     2 (to 34)
+             30 LOAD_CONST               4 ('早上')
+             32 JUMP_FORWARD            25 (to 84)
+        >>   34 LOAD_FAST                0 (hour)
+             36 LOAD_CONST               5 (12)
+             38 COMPARE_OP               0 (<)
+             44 POP_JUMP_FORWARD_IF_FALSE     2 (to 50)
+             46 LOAD_CONST               6 ('上午')
+             48 JUMP_FORWARD            17 (to 84)
+        >>   50 LOAD_FAST                0 (hour)
+             52 LOAD_CONST               5 (12)
+             54 COMPARE_OP               2 (==)
+             60 POP_JUMP_FORWARD_IF_FALSE     2 (to 66)
+             62 LOAD_CONST               7 ('中午')
+             64 JUMP_FORWARD             9 (to 84)
+        >>   66 LOAD_FAST                0 (hour)
+             68 LOAD_CONST               8 (18)
+             70 COMPARE_OP               0 (<)
+             76 POP_JUMP_FORWARD_IF_FALSE     2 (to 82)
+             78 LOAD_CONST               9 ('下午')
+             80 JUMP_FORWARD             1 (to 84)
+        >>   82 LOAD_CONST              10 ('晚上')
+        >>   84 RETURN_VALUE
+
+=== pick_quote ===
+527           0 RESUME                   0
+
+537           2 LOAD_GLOBAL              1 (NULL + str)
+             14 LOAD_FAST                1 (cfg)
+             16 LOAD_METHOD              1 (get)
+             38 LOAD_CONST               1 ('voice')
+             40 LOAD_GLOBAL              4 (DEFAULT_VOICE)
+             52 PRECALL                  2
+             56 CALL                     2
+             66 PRECALL                  1
+             70 CALL                     1
+             80 LOAD_METHOD              3 (lower)
+            102 PRECALL                  0
+            106 CALL                     0
+            116 LOAD_METHOD              4 (startswith)
+            138 LOAD_CONST               2 ('zh')
+            140 PRECALL                  1
+            144 CALL                     1
+            154 STORE_FAST               2 (chinese)
+
+538         156 LOAD_GLOBAL             11 (NULL + clean_custom_quotes)
+            168 LOAD_FAST                1 (cfg)
+            170 LOAD_METHOD              1 (get)
+            192 LOAD_FAST                2 (chinese)
+            194 POP_JUMP_FORWARD_IF_FALSE     2 (to 200)
+            196 LOAD_CONST               3 ('custom_quotes_zh')
+            198 JUMP_FORWARD             1 (to 202)
+        >>  200 LOAD_CONST               4 ('custom_quotes_en')
+        >>  202 PRECALL                  1
+            206 CALL                     1
+            216 PRECALL                  1
+            220 CALL                     1
+            230 STORE_FAST               3 (custom)
+
+539         232 LOAD_FAST                3 (custom)
+            234 JUMP_IF_TRUE_OR_POP     15 (to 266)
+            236 LOAD_FAST                2 (chinese)
+            238 POP_JUMP_FORWARD_IF_FALSE     7 (to 254)
+            240 LOAD_GLOBAL             12 (CHINESE_QUOTES)
+            252 JUMP_FORWARD             6 (to 266)
+        >>  254 LOAD_GLOBAL             14 (ENGLISH_QUOTES)
+        >>  266 STORE_FAST               4 (pool)
+
+540         268 LOAD_FAST                4 (pool)
+            270 POP_JUMP_FORWARD_IF_TRUE     2 (to 276)
+
+541         272 LOAD_CONST               5 ('')
+            274 RETURN_VALUE
+
+542     >>  276 LOAD_GLOBAL             17 (NULL + quote_day_order)
+            288 LOAD_FAST                4 (pool)
+            290 LOAD_FAST                0 (now)
+            292 LOAD_METHOD              9 (date)
+            314 PRECALL                  0
+            318 CALL                     0
+            328 LOAD_METHOD             10 (toordinal)
+            350 PRECALL                  0
+            354 CALL                     0
+            364 PRECALL                  2
+            368 CALL                     2
+            378 STORE_FAST               5 (order)
+
+543         380 LOAD_FAST                5 (order)
+            382 LOAD_GLOBAL             23 (NULL + chime_index_in_day)
+            394 LOAD_FAST                0 (now)
+            396 LOAD_FAST                1 (cfg)
+            398 PRECALL                  2
+            402 CALL                     2
+            412 LOAD_GLOBAL             25 (NULL + len)
+            424 LOAD_FAST                5 (order)
+            426 PRECALL                  1
+            430 CALL                     1
+            440 BINARY_OP                6 (%)
+            444 BINARY_SUBSCR
+            454 RETURN_VALUE
+
+=== build_chime_bubble_text ===
+558           0 RESUME                   0
+
+565           2 LOAD_CONST               1 ('现在')
+              4 LOAD_GLOBAL              1 (NULL + _period_cn)
+             16 LOAD_FAST                0 (now)
+             18 LOAD_ATTR                1 (hour)
+             28 PRECALL                  1
+             32 CALL                     1
+             42 FORMAT_VALUE             0
+             44 LOAD_CONST               2 (' ')
+             46 LOAD_FAST                0 (now)
+             48 LOAD_ATTR                1 (hour)
+             58 LOAD_CONST               3 ('02d')
+             60 FORMAT_VALUE             4 (with format)
+             62 LOAD_CONST               4 (':')
+             64 LOAD_FAST                0 (now)
+             66 LOAD_ATTR                2 (minute)
+             76 LOAD_CONST               3 ('02d')
+             78 FORMAT_VALUE             4 (with format)
+             80 BUILD_STRING             6
+             82 RETURN_VALUE

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Danger-outline button, for 收起桌宠: still readable, still clearly different
+     from the primary action, but not so loud that it looks destructive. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#14B3382F" />
+            <stroke android:width="1dp" android:color="@color/danger" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bg_card" />
+            <stroke android:width="1dp" android:color="@color/danger" />
+            <corners android:radius="10dp" />
+        </shape>
+    </item>
+</selector>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Dark theme: same token NAMES as values/colors.xml so no call site changes.
+
+  Checked against WCAG AA: text_primary on bg_page ≈ 13:1, text_secondary ≈ 8:1,
+  on_accent on accent ≈ 6.4:1. The surface ramp is inverted (page darker than the
+  card) so a card still reads as raised rather than sunken.
+-->
+<resources>
+    <color name="bg_page">#FF12161C</color>
+    <color name="bg_card">#FF1B212A</color>
+    <color name="bg_card_alt">#FF232A34</color>
+    <color name="border">#FF323B47</color>
+    <color name="divider">#FF2A323C</color>
+
+    <color name="text_primary">#FFF0F4F8</color>
+    <color name="text_secondary">#FFAEB9C6</color>
+    <color name="text_disabled">#FF6E7883</color>
+
+    <color name="accent">#FF5AA9E6</color>
+    <color name="accent_pressed">#FF7EC0F0</color>
+    <color name="accent_soft">#FF22303E</color>
+    <color name="on_accent">#FF0E1620</color>
+
+    <color name="ok">#FF5ECB9B</color>
+    <color name="warn">#FFE0A355</color>
+    <color name="danger">#FFEF7E74</color>
+
+    <color name="switch_track_off">#FF3B4551</color>
+    <color name="switch_track_on">#FF5AA9E6</color>
+    <color name="switch_thumb">#FFF7FAFD</color>
+    <color name="seek_track">#FF323B47</color>
+    <color name="seek_progress">#FF5AA9E6</color>
+    <color name="ripple">#335AA9E6</color>
+</resources>

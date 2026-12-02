@@ -1,0 +1,59 @@
+action ojingjing
+separator default.separator-profile
+action chat
+action look_screen
+action screen_capture
+separator default.separator-interaction
+action animations_hub
+action character
+action playback_speed
+action size
+submenu music label=音乐
+  action music_pause
+  action music_next
+  action music_prev
+  action music_quit
+  action music_lyric_align
+  separator music.separator-launch
+  action music_open_netease
+  action music_open_qqmusic
+  action music_open_kugou
+  action music_open_soda
+separator default.separator-playback
+submenu pet_controls label=桌宠控制
+  action drag_physics
+  action no_move
+  action on_top
+  action autostart
+  action return_corner
+  action hide_pet
+  action spawn_pet
+  action clear_spawned_pets
+  action agent_cost
+  action golden_spin
+  action edge_probe
+action quick_launch
+separator default.separator-pet
+submenu tools_help label=工具与帮助
+  action balance
+  action harness
+  action deepseek_web
+  action check_update
+  action network_info
+  action github_project
+  action quark_download
+action agent_link
+action proactive_screen
+action todo_panel
+action quiet_mode
+action memory_trim
+action weather
+action weather_cities
+action voice_chime_now
+action voice_chime_toggle
+action festival_now
+action festival_toggle
+action divination_draw
+separator default.separator-tools
+action modern_settings
+action quit

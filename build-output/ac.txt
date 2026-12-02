@@ -1,0 +1,27 @@
+﻿### MODULE CONSTANTS
+__doc__ = 'Agent 本轮消费统计：用余额差值估算一次对话花了多少钱。\n\n思路（复用已有的余额查询，不碰 token 计数）：\n\n    Agent 开始干活 → 记下余额快照\n    Agent 本轮结束 → 再查一次，两者相减即本轮消费\n\n**为什么用余额差而不是 token 数**：DeepSeek 只在 ``/user/balance`` 暴露账户余额，\n没有公开的 token 用量接口（platform 网页端的用量接口需要登录态 userToken，\nAPI Key 打不通，实测返回 ``Authorization Failed``）。而余额是**账户级**的，\n不管 Agent 走哪个 key 消耗，都会从同一份余额扣，差值因此能反映真实花费。\n\n已知精度限制（属接口固有，非本模块缺陷）：\n- 余额只有 2 位小数（分），一轮花费不足 ¥0.005 时差值会被抹平为 0；\n- 小额度消费可能延迟到下一轮才体现。\n\n本模块只做"快照 / 差值 / 文案"，网络查询由调用方注入，便于离线单测。\n'
+annotations = ('annotations',)
+logging = None
+dataclass = ('dataclass',)
+Callable = ('Callable',)
+_MIN_MEASURABLE = 0.005
+
+### FUNCTION CONSTANTS
+Snapshot(argc=0)
+  S=['Snapshot', '一次余额快照。', 'float', 'total', 'at']
+format_cost(argc=1)
+  S=['把消费金额格式化成气泡文案。\n\n    ``concurrent=True`` 表示同时有别的 Agent 在干活，差值里可能混进了它们的\n    消耗，按用户要求标注出来而不是隐瞒。\n    ', '本轮消费不足 ¥0.01', '本轮消费 ¥', '.2f', '（含其他会话）']
+AgentCostTracker(argc=0)
+  S=['AgentCostTracker', '按 Agent 分别记录余额快照并计算本轮消费。\n\n    每个 Agent 各自一份快照（``agent_key`` 为键），互不干扰——这样 Claude 和\n    DSH 各自算各自的，"开始"与"结束"配对不会串。\n    ', 'clock', 'Callable[[], float]', 'return', 'None', 'agent_key', 'str', 'bool', 'total', 'float', 'str | None']
+AgentCostTracker.concurrent(argc=1)
+  N=[1]
+  S=['当前是否同时有多个 Agent 在干活（差值会互相混入）。']
+AgentCostTracker.begin(argc=2)
+  S=['Agent 开始干活：清掉旧基线，等快照回来。\n\n        必须先清旧的——否则上一轮遗留的数字会被当成这一轮的起点。\n        ']
+AgentCostTracker.set_baseline(argc=3)
+  S=['余额查询回来后写入基线。']
+AgentCostTracker.abort(argc=2)
+  S=['查询失败 / 会话结束：丢弃这个 Agent 的状态。']
+AgentCostTracker.finish(argc=3)
+  N=[0.0]
+  S=['Agent 本轮结束：算差值并返回文案；拿不到基线时返回 ``None``。\n\n        返回 ``None`` 的两种情况（都应该静默跳过，不显示金额）：\n        - 该 Agent 没登记过开始（比如功能是中途才开的）；\n        - 基线查询还没回来（回合极短，小于一次网络往返）。\n        ']

@@ -1,0 +1,887 @@
+#### set_enabled
+186           0 RESUME                   0
+
+187           2 LOAD_GLOBAL              1 (NULL + bool)
+             14 LOAD_FAST                1 (on)
+             16 PRECALL                  1
+             20 CALL                     1
+             30 STORE_FAST               1 (on)
+
+188          32 LOAD_FAST                1 (on)
+             34 LOAD_FAST                0 (self)
+             36 LOAD_ATTR                1 (enabled)
+             46 COMPARE_OP               2 (==)
+             52 POP_JUMP_FORWARD_IF_FALSE     9 (to 72)
+
+189          54 LOAD_FAST                1 (on)
+             56 LOAD_FAST                0 (self)
+             58 STORE_ATTR               1 (enabled)
+
+190          68 LOAD_CONST               0 (None)
+             70 RETURN_VALUE
+
+191     >>   72 LOAD_FAST                1 (on)
+             74 LOAD_FAST                0 (self)
+             76 STORE_ATTR               1 (enabled)
+
+192          86 LOAD_FAST                1 (on)
+             88 POP_JUMP_FORWARD_IF_TRUE    25 (to 140)
+
+193          90 LOAD_FAST                0 (self)
+             92 LOAD_METHOD              2 (cancel)
+            114 LOAD_CONST               1 ('feature_off')
+            116 LOAD_CONST               2 (True)
+            118 KW_NAMES                 3
+            120 PRECALL                  2
+            124 CALL                     2
+            134 POP_TOP
+            136 LOAD_CONST               0 (None)
+            138 RETURN_VALUE
+
+192     >>  140 LOAD_CONST               0 (None)
+            142 RETURN_VALUE
+
+#### on_release
+196           0 RESUME                   0
+
+197           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (enabled)
+             14 POP_JUMP_FORWARD_IF_FALSE     7 (to 30)
+             16 LOAD_FAST                0 (self)
+             18 LOAD_ATTR                1 (_hidden)
+             28 POP_JUMP_FORWARD_IF_FALSE     2 (to 34)
+
+198     >>   30 LOAD_CONST               0 (None)
+             32 RETURN_VALUE
+
+199     >>   34 LOAD_FAST                1 (was_dragging)
+             36 POP_JUMP_FORWARD_IF_FALSE    52 (to 142)
+
+202          38 LOAD_FAST                0 (self)
+             40 LOAD_ATTR                2 (active)
+             50 POP_JUMP_FORWARD_IF_FALSE    23 (to 98)
+
+203          52 LOAD_FAST                0 (self)
+             54 LOAD_METHOD              3 (cancel)
+             76 LOAD_CONST               1 ('drag_away')
+             78 LOAD_CONST               2 (False)
+             80 KW_NAMES                 3
+             82 PRECALL                  2
+             86 CALL                     2
+             96 POP_TOP
+
+204     >>   98 LOAD_FAST                0 (self)
+            100 LOAD_METHOD              4 (_maybe_enter)
+            122 PRECALL                  0
+            126 CALL                     0
+            136 POP_TOP
+            138 LOAD_CONST               0 (None)
+            140 RETURN_VALUE
+
+199     >>  142 LOAD_CONST               0 (None)
+            144 RETURN_VALUE
+
+#### on_drag_started
+207           0 RESUME                   0
+
+208           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (_reentry_active)
+             14 POP_JUMP_FORWARD_IF_FALSE    20 (to 56)
+
+210          16 LOAD_FAST                0 (self)
+             18 LOAD_METHOD              1 (_cancel_reentry)
+             40 PRECALL                  0
+             44 CALL                     0
+             54 POP_TOP
+
+211     >>   56 LOAD_FAST                0 (self)
+             58 LOAD_ATTR                2 (active)
+             68 POP_JUMP_FORWARD_IF_FALSE    39 (to 148)
+             70 LOAD_FAST                0 (self)
+             72 LOAD_ATTR                3 (enabled)
+             82 POP_JUMP_FORWARD_IF_FALSE    34 (to 152)
+             84 LOAD_FAST                0 (self)
+             86 LOAD_ATTR                4 (_hidden)
+             96 POP_JUMP_FORWARD_IF_TRUE    29 (to 156)
+
+212          98 LOAD_FAST                0 (self)
+            100 LOAD_METHOD              5 (cancel)
+            122 LOAD_CONST               1 ('drag_away')
+            124 LOAD_CONST               2 (False)
+            126 KW_NAMES                 3
+            128 PRECALL                  2
+            132 CALL                     2
+            142 POP_TOP
+            144 LOAD_CONST               0 (None)
+            146 RETURN_VALUE
+
+211     >>  148 LOAD_CONST               0 (None)
+            150 RETURN_VALUE
+        >>  152 LOAD_CONST               0 (None)
+            154 RETURN_VALUE
+        >>  156 LOAD_CONST               0 (None)
+            158 RETURN_VALUE
+
+#### on_throw_settled
+238           0 RESUME                   0
+
+245           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (_reentry_armed)
+             14 POP_JUMP_FORWARD_IF_TRUE     2 (to 20)
+
+246          16 LOAD_CONST               1 (None)
+             18 RETURN_VALUE
+
+247     >>   20 LOAD_CONST               2 (False)
+             22 LOAD_FAST                0 (self)
+             24 STORE_ATTR               0 (_reentry_armed)
+
+248          34 LOAD_FAST                0 (self)
+             36 LOAD_ATTR                1 (enabled)
+             46 POP_JUMP_FORWARD_IF_FALSE    14 (to 76)
+             48 LOAD_FAST                0 (self)
+             50 LOAD_ATTR                2 (_hidden)
+             60 POP_JUMP_FORWARD_IF_TRUE     7 (to 76)
+             62 LOAD_FAST                0 (self)
+             64 LOAD_ATTR                3 (active)
+             74 POP_JUMP_FORWARD_IF_FALSE     2 (to 80)
+
+249     >>   76 LOAD_CONST               1 (None)
+             78 RETURN_VALUE
+
+250     >>   80 LOAD_FAST                0 (self)
+             82 LOAD_ATTR                4 (win)
+             92 LOAD_METHOD              5 (screen_available)
+            114 PRECALL                  0
+            118 CALL                     0
+            128 STORE_FAST               1 (scr)
+
+251         130 LOAD_FAST                1 (scr)
+            132 POP_JUMP_FORWARD_IF_NONE    20 (to 174)
+            134 LOAD_FAST                1 (scr)
+            136 LOAD_METHOD              6 (availableGeometry)
+            158 PRECALL                  0
+            162 CALL                     0
+            172 JUMP_FORWARD             1 (to 176)
+        >>  174 LOAD_CONST               1 (None)
+        >>  176 STORE_FAST               2 (avail)
+
+252         178 LOAD_FAST                2 (avail)
+            180 POP_JUMP_FORWARD_IF_NOT_NONE     2 (to 186)
+
+253         182 LOAD_CONST               1 (None)
+            184 RETURN_VALUE
+
+254     >>  186 LOAD_GLOBAL             15 (NULL + edge_side_at_rest)
+            198 LOAD_FAST                0 (self)
+            200 LOAD_ATTR                4 (win)
+            210 LOAD_FAST                2 (avail)
+            212 PRECALL                  2
+            216 CALL                     2
+            226 POP_JUMP_FORWARD_IF_NOT_NONE     2 (to 232)
+
+255         228 LOAD_CONST               1 (None)
+            230 RETURN_VALUE
+
+256     >>  232 LOAD_CONST               3 (True)
+            234 LOAD_FAST                0 (self)
+            236 STORE_ATTR               8 (_reentry_active)
+
+257         246 LOAD_GLOBAL             18 (EDGE_REENTRY_SECONDS)
+            258 LOAD_FAST                0 (self)
+            260 STORE_ATTR              10 (_reentry_remaining)
+
+258         270 LOAD_FAST                0 (self)
+            272 LOAD_METHOD             11 (_clock)
+            294 PRECALL                  0
+            298 CALL                     0
+            308 LOAD_FAST                0 (self)
+            310 STORE_ATTR              12 (_last_tick_time)
+
+259         320 LOAD_FAST                0 (self)
+            322 LOAD_ATTR               13 (_timer)
+            332 LOAD_METHOD             14 (start)
+            354 PRECALL                  0
+            358 CALL                     0
+            368 POP_TOP
+            370 LOAD_CONST               1 (None)
+            372 RETURN_VALUE
+
+#### _cancel_reentry
+261           0 RESUME                   0
+
+263           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (_reentry_active)
+             14 POP_JUMP_FORWARD_IF_TRUE     2 (to 20)
+
+264          16 LOAD_CONST               1 (None)
+             18 RETURN_VALUE
+
+265     >>   20 LOAD_CONST               2 (False)
+             22 LOAD_FAST                0 (self)
+             24 STORE_ATTR               0 (_reentry_active)
+
+266          34 LOAD_CONST               3 (0.0)
+             36 LOAD_FAST                0 (self)
+             38 STORE_ATTR               1 (_reentry_remaining)
+
+267          48 LOAD_FAST                0 (self)
+             50 LOAD_ATTR                2 (_timer)
+             60 LOAD_METHOD              3 (stop)
+             82 PRECALL                  0
+             86 CALL                     0
+             96 POP_TOP
+             98 LOAD_CONST               1 (None)
+            100 RETURN_VALUE
+
+#### cancel
+269           0 RESUME                   0
+
+275           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (active)
+             14 STORE_FAST               3 (was_active)
+
+276          16 LOAD_FAST                0 (self)
+             18 LOAD_ATTR                1 (_side)
+             28 STORE_FAST               4 (side_before)
+
+277          30 LOAD_GLOBAL              4 (OFF)
+             42 LOAD_FAST                0 (self)
+             44 STORE_ATTR               3 (_mode)
+
+278          54 LOAD_CONST               1 (None)
+             56 LOAD_FAST                0 (self)
+             58 STORE_ATTR               1 (_side)
+
+279          68 LOAD_CONST               2 (0.0)
+             70 LOAD_FAST                0 (self)
+             72 STORE_ATTR               4 (_angle_deg)
+
+280          82 LOAD_CONST               3 (1.0)
+             84 LOAD_FAST                0 (self)
+             86 STORE_ATTR               5 (_exposure)
+
+281          96 LOAD_CONST               2 (0.0)
+             98 LOAD_FAST                0 (self)
+            100 STORE_ATTR               6 (_idle_remaining)
+
+282         110 LOAD_FAST                0 (self)
+            112 LOAD_ATTR                7 (_timer)
+            122 LOAD_METHOD              8 (stop)
+            144 PRECALL                  0
+            148 CALL                     0
+            158 POP_TOP
+
+283         160 LOAD_FAST                3 (was_active)
+            162 POP_JUMP_FORWARD_IF_FALSE    58 (to 280)
+            164 LOAD_FAST                1 (reason)
+            166 LOAD_CONST               4 ('collision_throw')
+            168 COMPARE_OP               2 (==)
+            174 POP_JUMP_FORWARD_IF_FALSE    52 (to 280)
+
+284         176 LOAD_CONST               5 (True)
+            178 LOAD_FAST                0 (self)
+            180 STORE_ATTR               9 (_reentry_armed)
+
+285         190 LOAD_GLOBAL             21 (NULL + getattr)
+            202 LOAD_FAST                0 (self)
+            204 LOAD_ATTR               11 (win)
+            214 LOAD_CONST               6 ('_throw_egg')
+            216 LOAD_CONST               1 (None)
+            218 PRECALL                  3
+            222 CALL                     3
+            232 STORE_FAST               5 (_egg)
+
+286         234 LOAD_FAST                5 (_egg)
+            236 POP_JUMP_FORWARD_IF_NONE    20 (to 278)
+
+287         238 LOAD_FAST                5 (_egg)
+            240 LOAD_METHOD             12 (arm)
+            262 PRECALL                  0
+            266 CALL                     0
+            276 POP_TOP
+        >>  278 JUMP_FORWARD             7 (to 294)
+
+289     >>  280 LOAD_CONST               7 (False)
+            282 LOAD_FAST                0 (self)
+            284 STORE_ATTR               9 (_reentry_armed)
+
+290     >>  294 LOAD_FAST                0 (self)
+            296 LOAD_METHOD             13 (_cancel_reentry)
+            318 PRECALL                  0
+            322 CALL                     0
+            332 POP_TOP
+
+291         334 LOAD_FAST                0 (self)
+            336 LOAD_ATTR               14 (_restore_x)
+            346 STORE_FAST               6 (restore_x)
+
+292         348 LOAD_CONST               1 (None)
+            350 LOAD_FAST                0 (self)
+            352 STORE_ATTR              14 (_restore_x)
+
+293         362 LOAD_CONST               1 (None)
+            364 LOAD_FAST                0 (self)
+            366 STORE_ATTR              15 (_vis_local)
+
+294         376 LOAD_FAST                3 (was_active)
+            378 POP_JUMP_FORWARD_IF_FALSE    29 (to 438)
+
+295         380 LOAD_GLOBAL             32 (log)
+            392 LOAD_METHOD             17 (info)
+
+296         414 LOAD_CONST               8 ('[边缘探头] 退出 reason=%s side=%s restore=%s')
+
+297         416 LOAD_FAST                1 (reason)
+            418 LOAD_FAST                4 (side_before)
+            420 LOAD_FAST                2 (restore)
+
+295         422 PRECALL                  4
+            426 CALL                     4
+            436 POP_TOP
+
+299     >>  438 LOAD_FAST                3 (was_active)
+            440 POP_JUMP_FORWARD_IF_FALSE   146 (to 734)
+            442 LOAD_FAST                2 (restore)
+            444 POP_JUMP_FORWARD_IF_FALSE   144 (to 734)
+            446 LOAD_FAST                6 (restore_x)
+            448 POP_JUMP_FORWARD_IF_NONE   142 (to 734)
+
+300         450 NOP
+
+301         452 LOAD_GLOBAL             21 (NULL + getattr)
+            464 LOAD_FAST                0 (self)
+            466 LOAD_ATTR               11 (win)
+            476 LOAD_CONST               9 ('_move_window_towards')
+            478 LOAD_CONST               1 (None)
+            480 PRECALL                  3
+            484 CALL                     3
+            494 STORE_FAST               7 (mover)
+
+302         496 LOAD_GLOBAL             37 (NULL + callable)
+            508 LOAD_FAST                7 (mover)
+            510 PRECALL                  1
+            514 CALL                     1
+            524 POP_JUMP_FORWARD_IF_FALSE    37 (to 600)
+
+303         526 PUSH_NULL
+            528 LOAD_FAST                7 (mover)
+            530 LOAD_FAST                6 (restore_x)
+            532 LOAD_GLOBAL             39 (NULL + _virtual_xy)
+            544 LOAD_FAST                0 (self)
+            546 LOAD_ATTR               11 (win)
+            556 PRECALL                  1
+            560 CALL                     1
+            570 LOAD_CONST              10 (1)
+            572 BINARY_SUBSCR
+            582 PRECALL                  2
+            586 CALL                     2
+            596 POP_TOP
+            598 JUMP_FORWARD            50 (to 700)
+
+305     >>  600 LOAD_FAST                0 (self)
+            602 LOAD_ATTR               11 (win)
+            612 LOAD_METHOD             20 (move)
+            634 LOAD_FAST                6 (restore_x)
+            636 LOAD_FAST                0 (self)
+            638 LOAD_ATTR               11 (win)
+            648 LOAD_METHOD             21 (y)
+            670 PRECALL                  0
+            674 CALL                     0
+            684 PRECALL                  2
+            688 CALL                     2
+            698 POP_TOP
+        >>  700 JUMP_FORWARD            16 (to 734)
+        >>  702 PUSH_EXC_INFO
+
+306         704 LOAD_GLOBAL             44 (Exception)
+            716 CHECK_EXC_MATCH
+            718 POP_JUMP_FORWARD_IF_FALSE     3 (to 726)
+            720 POP_TOP
+
+307         722 POP_EXCEPT
+            724 JUMP_FORWARD             4 (to 734)
+
+306     >>  726 RERAISE                  0
+        >>  728 COPY                     3
+            730 POP_EXCEPT
+            732 RERAISE                  1
+
+308     >>  734 LOAD_FAST                3 (was_active)
+            736 POP_JUMP_FORWARD_IF_FALSE    45 (to 828)
+
+309         738 NOP
+
+310         740 LOAD_FAST                0 (self)
+            742 LOAD_ATTR               11 (win)
+            752 LOAD_METHOD             23 (update)
+            774 PRECALL                  0
+            778 CALL                     0
+            788 POP_TOP
+            790 LOAD_CONST               1 (None)
+            792 RETURN_VALUE
+        >>  794 PUSH_EXC_INFO
+
+311         796 LOAD_GLOBAL             44 (Exception)
+            808 CHECK_EXC_MATCH
+            810 POP_JUMP_FORWARD_IF_FALSE     4 (to 820)
+            812 POP_TOP
+
+312         814 POP_EXCEPT
+            816 LOAD_CONST               1 (None)
+            818 RETURN_VALUE
+
+311     >>  820 RERAISE                  0
+        >>  822 COPY                     3
+            824 POP_EXCEPT
+            826 RERAISE                  1
+
+308     >>  828 LOAD_CONST               1 (None)
+            830 RETURN_VALUE
+ExceptionTable:
+  452 to 698 -> 702 [0]
+  702 to 720 -> 728 [1] lasti
+  726 to 726 -> 728 [1] lasti
+  740 to 788 -> 794 [0]
+  794 to 812 -> 822 [1] lasti
+  820 to 820 -> 822 [1] lasti
+
+#### pause
+315           0 RESUME                   0
+
+317           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (_hidden)
+             14 POP_JUMP_FORWARD_IF_FALSE     2 (to 20)
+
+318          16 LOAD_CONST               1 (None)
+             18 RETURN_VALUE
+
+319     >>   20 LOAD_CONST               2 (True)
+             22 LOAD_FAST                0 (self)
+             24 STORE_ATTR               0 (_hidden)
+
+320          34 LOAD_FAST                0 (self)
+             36 LOAD_ATTR                1 (_timer)
+             46 LOAD_METHOD              2 (isActive)
+             68 PRECALL                  0
+             72 CALL                     0
+             82 POP_JUMP_FORWARD_IF_FALSE    25 (to 134)
+
+321          84 LOAD_FAST                0 (self)
+             86 LOAD_ATTR                1 (_timer)
+             96 LOAD_METHOD              3 (stop)
+            118 PRECALL                  0
+            122 CALL                     0
+            132 POP_TOP
+
+322     >>  134 LOAD_FAST                0 (self)
+            136 LOAD_METHOD              4 (_clock)
+            158 PRECALL                  0
+            162 CALL                     0
+            172 LOAD_FAST                0 (self)
+            174 STORE_ATTR               5 (_paused_at)
+            184 LOAD_CONST               1 (None)
+            186 RETURN_VALUE
+
+#### resume
+324           0 RESUME                   0
+
+326           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (_hidden)
+             14 POP_JUMP_FORWARD_IF_TRUE     2 (to 20)
+
+327          16 LOAD_CONST               1 (None)
+             18 RETURN_VALUE
+
+328     >>   20 LOAD_CONST               2 (False)
+             22 LOAD_FAST                0 (self)
+             24 STORE_ATTR               0 (_hidden)
+
+329          34 LOAD_FAST                0 (self)
+             36 LOAD_ATTR                1 (active)
+             46 POP_JUMP_FORWARD_IF_TRUE     9 (to 66)
+             48 LOAD_FAST                0 (self)
+             50 LOAD_ATTR                2 (_reentry_active)
+             60 POP_JUMP_FORWARD_IF_TRUE     2 (to 66)
+
+330          62 LOAD_CONST               1 (None)
+             64 RETURN_VALUE
+
+331     >>   66 LOAD_FAST                0 (self)
+             68 LOAD_METHOD              3 (_clock)
+             90 PRECALL                  0
+             94 CALL                     0
+            104 STORE_FAST               1 (now)
+
+332         106 LOAD_FAST                0 (self)
+            108 LOAD_ATTR                4 (_mode)
+            118 LOAD_GLOBAL             10 (_TRANSITION_MODES)
+            130 CONTAINS_OP              0
+            132 POP_JUMP_FORWARD_IF_FALSE    39 (to 212)
+
+334         134 LOAD_GLOBAL             13 (NULL + max)
+            146 LOAD_CONST               3 (0.0)
+            148 LOAD_FAST                0 (self)
+            150 LOAD_ATTR                7 (_paused_at)
+            160 LOAD_FAST                0 (self)
+            162 LOAD_ATTR                8 (_transition_start)
+            172 BINARY_OP               10 (-)
+            176 PRECALL                  2
+            180 CALL                     2
+            190 STORE_FAST               2 (elapsed_at_pause)
+
+335         192 LOAD_FAST                1 (now)
+            194 LOAD_FAST                2 (elapsed_at_pause)
+            196 BINARY_OP               10 (-)
+            200 LOAD_FAST                0 (self)
+            202 STORE_ATTR               8 (_transition_start)
+
+336     >>  212 LOAD_FAST                1 (now)
+            214 LOAD_FAST                0 (self)
+            216 STORE_ATTR               9 (_last_tick_time)
+
+337         226 LOAD_FAST                0 (self)
+            228 LOAD_ATTR                4 (_mode)
+            238 LOAD_GLOBAL             10 (_TRANSITION_MODES)
+            250 CONTAINS_OP              0
+            252 POP_JUMP_FORWARD_IF_TRUE    23 (to 300)
+            254 LOAD_FAST                0 (self)
+            256 LOAD_ATTR                4 (_mode)
+            266 LOAD_GLOBAL             20 (STRAIGHTENED)
+            278 COMPARE_OP               2 (==)
+            284 POP_JUMP_FORWARD_IF_TRUE     7 (to 300)
+            286 LOAD_FAST                0 (self)
+            288 LOAD_ATTR                2 (_reentry_active)
+            298 POP_JUMP_FORWARD_IF_FALSE    27 (to 354)
+
+338     >>  300 LOAD_FAST                0 (self)
+            302 LOAD_ATTR               11 (_timer)
+            312 LOAD_METHOD             12 (start)
+            334 PRECALL                  0
+            338 CALL                     0
+            348 POP_TOP
+            350 LOAD_CONST               1 (None)
+            352 RETURN_VALUE
+
+337     >>  354 LOAD_CONST               1 (None)
+            356 RETURN_VALUE
+
+#### _begin_return
+473           0 RESUME                   0
+
+474           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (_side)
+             14 LOAD_CONST               1 ('left')
+             16 COMPARE_OP               2 (==)
+             22 POP_JUMP_FORWARD_IF_FALSE     2 (to 28)
+             24 LOAD_CONST               2 (1.0)
+             26 JUMP_FORWARD             1 (to 30)
+        >>   28 LOAD_CONST               3 (-1.0)
+        >>   30 STORE_FAST               1 (sign)
+
+475          32 LOAD_FAST                0 (self)
+             34 LOAD_METHOD              1 (_begin_transition)
+
+476          56 LOAD_GLOBAL              4 (RETURNING)
+
+477          68 LOAD_GLOBAL              6 (EDGE_RETURN_MS)
+
+478          80 LOAD_FAST                1 (sign)
+             82 LOAD_GLOBAL              8 (EDGE_PROBE_ANGLE)
+             94 BINARY_OP                5 (*)
+
+479          98 LOAD_GLOBAL             10 (EDGE_PEEK_EXPOSURE)
+
+475         110 KW_NAMES                 4
+            112 PRECALL                  4
+            116 CALL                     4
+            126 POP_TOP
+            128 LOAD_CONST               0 (None)
+            130 RETURN_VALUE
+
+#### _apply_pose
+482           0 RESUME                   0
+
+483           2 LOAD_FAST                0 (self)
+              4 LOAD_ATTR                0 (_side)
+             14 POP_JUMP_FORWARD_IF_NONE     7 (to 30)
+             16 LOAD_FAST                0 (self)
+             18 LOAD_ATTR                1 (_vis_local)
+             28 POP_JUMP_FORWARD_IF_NOT_NONE     2 (to 34)
+
+484     >>   30 LOAD_CONST               0 (None)
+             32 RETURN_VALUE
+
+485     >>   34 LOAD_FAST                0 (self)
+             36 LOAD_ATTR                2 (win)
+             46 LOAD_METHOD              3 (screen_available)
+             68 PRECALL                  0
+             72 CALL                     0
+             82 STORE_FAST               1 (scr)
+
+486          84 LOAD_FAST                1 (scr)
+             86 POP_JUMP_FORWARD_IF_NONE    20 (to 128)
+             88 LOAD_FAST                1 (scr)
+             90 LOAD_METHOD              4 (availableGeometry)
+            112 PRECALL                  0
+            116 CALL                     0
+            126 JUMP_FORWARD             1 (to 130)
+        >>  128 LOAD_CONST               0 (None)
+        >>  130 STORE_FAST               2 (avail)
+
+487         132 LOAD_FAST                2 (avail)
+            134 POP_JUMP_FORWARD_IF_NOT_NONE     2 (to 140)
+
+488         136 LOAD_CONST               0 (None)
+            138 RETURN_VALUE
+
+495     >>  140 LOAD_GLOBAL             11 (NULL + getattr)
+            152 LOAD_FAST                0 (self)
+            154 LOAD_ATTR                2 (win)
+            164 LOAD_CONST               1 ('_frame_draw_rect')
+            166 LOAD_CONST               0 (None)
+            168 PRECALL                  3
+            172 CALL                     3
+            182 STORE_FAST               3 (frame_fn)
+
+496         184 LOAD_GLOBAL             13 (NULL + callable)
+            196 LOAD_FAST                3 (frame_fn)
+            198 PRECALL                  1
+            202 CALL                     1
+            212 POP_JUMP_FORWARD_IF_FALSE    49 (to 312)
+
+497         214 PUSH_NULL
+            216 LOAD_FAST                3 (frame_fn)
+            218 PRECALL                  0
+            222 CALL                     0
+            232 LOAD_METHOD              7 (translated)
+            254 LOAD_GLOBAL             17 (NULL + _win_delta)
+            266 LOAD_FAST                0 (self)
+            268 LOAD_ATTR                2 (win)
+            278 PRECALL                  1
+            282 CALL                     1
+            292 UNARY_NEGATIVE
+            294 PRECALL                  1
+            298 CALL                     1
+            308 STORE_FAST               4 (pivot)
+            310 JUMP_FORWARD            58 (to 428)
+
+499     >>  312 LOAD_GLOBAL             19 (NULL + QRect)
+            324 LOAD_CONST               2 (0)
+            326 LOAD_CONST               2 (0)
+            328 LOAD_GLOBAL             11 (NULL + getattr)
+            340 LOAD_FAST                0 (self)
+            342 LOAD_ATTR                2 (win)
+            352 LOAD_CONST               3 ('_w')
+            354 LOAD_CONST               2 (0)
+            356 PRECALL                  3
+            360 CALL                     3
+            370 LOAD_GLOBAL             11 (NULL + getattr)
+            382 LOAD_FAST                0 (self)
+            384 LOAD_ATTR                2 (win)
+            394 LOAD_CONST               4 ('_h')
+            396 LOAD_CONST               2 (0)
+            398 PRECALL                  3
+            402 CALL                     3
+            412 PRECALL                  4
+            416 CALL                     4
+            426 STORE_FAST               4 (pivot)
+
+500     >>  428 LOAD_GLOBAL             21 (NULL + rotated_region_bounds)
+            440 LOAD_FAST                0 (self)
+            442 LOAD_ATTR                1 (_vis_local)
+            452 LOAD_FAST                4 (pivot)
+            454 LOAD_FAST                0 (self)
+            456 LOAD_ATTR               11 (_angle_deg)
+            466 PRECALL                  3
+            470 CALL                     3
+            480 STORE_FAST               5 (bounds)
+
+501         482 LOAD_GLOBAL             25 (NULL + probe_window_x)
+            494 LOAD_FAST                0 (self)
+            496 LOAD_ATTR                0 (_side)
+            506 LOAD_FAST                0 (self)
+            508 LOAD_ATTR               13 (_exposure)
+            518 LOAD_FAST                5 (bounds)
+            520 LOAD_FAST                2 (avail)
+            522 PRECALL                  4
+            526 CALL                     4
+            536 STORE_FAST               6 (x)
+
+502         538 LOAD_GLOBAL             29 (NULL + _virtual_xy)
+            550 LOAD_FAST                0 (self)
+            552 LOAD_ATTR                2 (win)
+            562 PRECALL                  1
+            566 CALL                     1
+            576 UNPACK_SEQUENCE          2
+            580 STORE_FAST               7 (vx)
+            582 STORE_FAST               8 (vy)
+
+504         584 LOAD_FAST                0 (self)
+            586 LOAD_METHOD             15 (_clock)
+            608 PRECALL                  0
+            612 CALL                     0
+            622 STORE_FAST               9 (now)
+
+505         624 LOAD_FAST                9 (now)
+            626 LOAD_FAST                0 (self)
+            628 LOAD_ATTR               16 (_last_pose_log_at)
+            638 BINARY_OP               10 (-)
+            642 LOAD_CONST               5 (0.5)
+            644 COMPARE_OP               5 (>=)
+            650 POP_JUMP_FORWARD_IF_FALSE   115 (to 882)
+
+506         652 LOAD_FAST                9 (now)
+            654 LOAD_FAST                0 (self)
+            656 STORE_ATTR              16 (_last_pose_log_at)
+
+507         666 LOAD_GLOBAL             34 (log)
+            678 LOAD_METHOD             18 (info)
+
+508         700 LOAD_CONST               6 ('[边缘探头] 姿态 x=%d（当前虚拟x=%d）side=%s 曝光=%.2f 角度=%.1f 分母框=%s 可用区=%s 实际窗口x=%d')
+
+510         702 LOAD_FAST                6 (x)
+            704 LOAD_FAST                7 (vx)
+            706 LOAD_FAST                0 (self)
+            708 LOAD_ATTR                0 (_side)
+            718 LOAD_FAST                0 (self)
+            720 LOAD_ATTR               13 (_exposure)
+            730 LOAD_FAST                0 (self)
+            732 LOAD_ATTR               11 (_angle_deg)
+
+511         742 LOAD_FAST                5 (bounds)
+            744 LOAD_METHOD             19 (getRect)
+            766 PRECALL                  0
+            770 CALL                     0
+            780 LOAD_FAST                2 (avail)
+            782 LOAD_METHOD             19 (getRect)
+            804 PRECALL                  0
+            808 CALL                     0
+            818 LOAD_FAST                0 (self)
+            820 LOAD_ATTR                2 (win)
+            830 LOAD_METHOD             20 (x)
+            852 PRECALL                  0
+            856 CALL                     0
+
+507         866 PRECALL                  9
+            870 CALL                     9
+            880 POP_TOP
+
+513     >>  882 LOAD_GLOBAL             11 (NULL + getattr)
+            894 LOAD_FAST                0 (self)
+            896 LOAD_ATTR                2 (win)
+            906 LOAD_CONST               7 ('_move_window_towards')
+            908 LOAD_CONST               0 (None)
+            910 PRECALL                  3
+            914 CALL                     3
+            924 STORE_FAST              10 (mover)
+
+514         926 LOAD_GLOBAL             13 (NULL + callable)
+            938 LOAD_FAST               10 (mover)
+            940 PRECALL                  1
+            944 CALL                     1
+            954 POP_JUMP_FORWARD_IF_FALSE    90 (to 1136)
+
+517         956 LOAD_GLOBAL             11 (NULL + getattr)
+            968 LOAD_FAST                0 (self)
+            970 LOAD_ATTR                2 (win)
+            980 LOAD_CONST               8 ('_stable_body_local_rect')
+            982 LOAD_CONST               0 (None)
+            984 PRECALL                  3
+            988 CALL                     3
+            998 STORE_FAST              11 (sbr_fn)
+
+518        1000 LOAD_GLOBAL             13 (NULL + callable)
+           1012 LOAD_FAST               11 (sbr_fn)
+           1014 PRECALL                  1
+           1018 CALL                     1
+           1028 POP_JUMP_FORWARD_IF_FALSE    10 (to 1050)
+           1030 PUSH_NULL
+           1032 LOAD_FAST               11 (sbr_fn)
+           1034 PRECALL                  0
+           1038 CALL                     0
+           1048 JUMP_FORWARD             1 (to 1052)
+        >> 1050 LOAD_CONST               0 (None)
+        >> 1052 STORE_FAST              12 (sbr)
+
+519        1054 LOAD_CONST               0 (None)
+           1056 STORE_FAST              13 (body_bounds)
+
+520        1058 LOAD_FAST               12 (sbr)
+           1060 POP_JUMP_FORWARD_IF_NONE    16 (to 1094)
+
+521        1062 LOAD_GLOBAL             43 (NULL + probe_body_bounds)
+           1074 LOAD_FAST                2 (avail)
+           1076 LOAD_FAST               12 (sbr)
+           1078 PRECALL                  2
+           1082 CALL                     2
+           1092 STORE_FAST              13 (body_bounds)
+
+522     >> 1094 LOAD_FAST                6 (x)
+           1096 LOAD_FAST                7 (vx)
+           1098 COMPARE_OP               3 (!=)
+           1104 POP_JUMP_FORWARD_IF_FALSE    14 (to 1134)
+
+523        1106 PUSH_NULL
+           1108 LOAD_FAST               10 (mover)
+           1110 LOAD_FAST                6 (x)
+           1112 LOAD_FAST                8 (vy)
+           1114 LOAD_FAST               13 (body_bounds)
+           1116 KW_NAMES                 9
+           1118 PRECALL                  3
+           1122 CALL                     3
+           1132 POP_TOP
+        >> 1134 JUMP_FORWARD            79 (to 1294)
+
+524     >> 1136 LOAD_FAST                6 (x)
+           1138 LOAD_FAST                0 (self)
+           1140 LOAD_ATTR                2 (win)
+           1150 LOAD_METHOD             20 (x)
+           1172 PRECALL                  0
+           1176 CALL                     0
+           1186 COMPARE_OP               3 (!=)
+           1192 POP_JUMP_FORWARD_IF_FALSE    50 (to 1294)
+
+525        1194 LOAD_FAST                0 (self)
+           1196 LOAD_ATTR                2 (win)
+           1206 LOAD_METHOD             22 (move)
+           1228 LOAD_FAST                6 (x)
+           1230 LOAD_FAST                0 (self)
+           1232 LOAD_ATTR                2 (win)
+           1242 LOAD_METHOD             23 (y)
+           1264 PRECALL                  0
+           1268 CALL                     0
+           1278 PRECALL                  2
+           1282 CALL                     2
+           1292 POP_TOP
+
+526     >> 1294 NOP
+
+527        1296 LOAD_FAST                0 (self)
+           1298 LOAD_ATTR                2 (win)
+           1308 LOAD_METHOD             24 (update)
+           1330 PRECALL                  0
+           1334 CALL                     0
+           1344 POP_TOP
+           1346 LOAD_CONST               0 (None)
+           1348 RETURN_VALUE
+        >> 1350 PUSH_EXC_INFO
+
+528        1352 LOAD_GLOBAL             50 (Exception)
+           1364 CHECK_EXC_MATCH
+           1366 POP_JUMP_FORWARD_IF_FALSE     4 (to 1376)
+           1368 POP_TOP
+
+529        1370 POP_EXCEPT
+           1372 LOAD_CONST               0 (None)
+           1374 RETURN_VALUE
+
+528     >> 1376 RERAISE                  0
+        >> 1378 COPY                     3
+           1380 POP_EXCEPT
+           1382 RERAISE                  1
+ExceptionTable:
+  1296 to 1344 -> 1350 [0]
+  1350 to 1368 -> 1378 [1] lasti
+  1376 to 1376 -> 1378 [1] lasti
+

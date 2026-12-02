@@ -1,0 +1,271 @@
+348           0 RESUME                   0
+
+355           2 LOAD_FAST                0 (config)
+              4 POP_JUMP_FORWARD_IF_NOT_NONE     2 (to 10)
+
+356           6 BUILD_MAP                0
+              8 STORE_FAST               0 (config)
+
+357     >>   10 BUILD_MAP                0
+             12 STORE_FAST               1 (providers)
+
+358          14 LOAD_GLOBAL              1 (NULL + tts)
+             26 LOAD_ATTR                1 (providers)
+             36 PRECALL                  0
+             40 CALL                     0
+             50 GET_ITER
+        >>   52 FOR_ITER                66 (to 186)
+             54 STORE_FAST               2 (provider)
+
+359          56 LOAD_FAST                2 (provider)
+             58 LOAD_METHOD              2 (values)
+             80 LOAD_FAST                0 (config)
+             82 PRECALL                  1
+             86 CALL                     1
+             96 STORE_FAST               3 (values)
+
+360          98 LOAD_GLOBAL              1 (NULL + tts)
+            110 LOAD_ATTR                3 (secret_fields)
+            120 LOAD_FAST                2 (provider)
+            122 PRECALL                  1
+            126 CALL                     1
+            136 GET_ITER
+        >>  138 FOR_ITER                12 (to 164)
+            140 STORE_FAST               4 (spec)
+
+361         142 LOAD_CONST               2 ('')
+            144 LOAD_FAST                3 (values)
+            146 LOAD_FAST                4 (spec)
+            148 LOAD_ATTR                4 (name)
+            158 STORE_SUBSCR
+            162 JUMP_BACKWARD           13 (to 138)
+
+362     >>  164 LOAD_FAST                3 (values)
+            166 LOAD_FAST                1 (providers)
+            168 LOAD_FAST                2 (provider)
+            170 LOAD_ATTR                5 (id)
+            180 STORE_SUBSCR
+            184 JUMP_BACKWARD           67 (to 52)
+
+363     >>  186 LOAD_FAST                1 (providers)
+            188 LOAD_METHOD              6 (get)
+            210 LOAD_GLOBAL             14 (BACKEND_EDGE)
+            222 BUILD_MAP                0
+            224 PRECALL                  2
+            228 CALL                     2
+            238 STORE_FAST               5 (edge_values)
+
+364         240 LOAD_FAST                1 (providers)
+            242 LOAD_METHOD              6 (get)
+            264 LOAD_GLOBAL             16 (BACKEND_MIMO)
+            276 BUILD_MAP                0
+            278 PRECALL                  2
+            282 CALL                     2
+            292 STORE_FAST               6 (mimo_values)
+
+365         294 BUILD_MAP                0
+
+366         296 LOAD_CONST               3 ('enabled')
+            298 LOAD_GLOBAL             19 (NULL + bool)
+            310 LOAD_FAST                0 (config)
+            312 LOAD_METHOD              6 (get)
+            334 LOAD_CONST               4 ('voice_chime_enabled')
+            336 LOAD_CONST               5 (False)
+            338 PRECALL                  2
+            342 CALL                     2
+            352 PRECALL                  1
+            356 CALL                     1
+
+365         366 MAP_ADD                  1
+
+367         368 LOAD_CONST               6 ('schedule')
+            370 LOAD_GLOBAL             21 (NULL + clean_schedule)
+            382 LOAD_FAST                0 (config)
+            384 LOAD_METHOD              6 (get)
+            406 LOAD_CONST               7 ('voice_chime_schedule')
+            408 LOAD_CONST               8 ('hourly')
+            410 PRECALL                  2
+            414 CALL                     2
+            424 PRECALL                  1
+            428 CALL                     1
+
+365         438 MAP_ADD                  1
+
+368         440 LOAD_CONST               9 ('custom_times')
+            442 LOAD_GLOBAL             23 (NULL + clean_custom_times)
+            454 LOAD_FAST                0 (config)
+            456 LOAD_METHOD              6 (get)
+            478 LOAD_CONST              10 ('voice_chime_custom_times')
+            480 LOAD_CONST               2 ('')
+            482 PRECALL                  2
+            486 CALL                     2
+            496 PRECALL                  1
+            500 CALL                     1
+
+365         510 MAP_ADD                  1
+
+369         512 LOAD_CONST              11 ('volume')
+            514 LOAD_GLOBAL             25 (NULL + clean_volume)
+            526 LOAD_FAST                0 (config)
+            528 LOAD_METHOD              6 (get)
+            550 LOAD_CONST              12 ('voice_chime_volume')
+            552 LOAD_GLOBAL             26 (DEFAULT_VOLUME)
+            564 PRECALL                  2
+            568 CALL                     2
+            578 PRECALL                  1
+            582 CALL                     1
+
+365         592 MAP_ADD                  1
+
+370         594 LOAD_CONST              13 ('show_bubble')
+            596 LOAD_GLOBAL             29 (NULL + clean_flag)
+
+371         608 LOAD_FAST                0 (config)
+            610 LOAD_METHOD              6 (get)
+            632 LOAD_CONST              14 ('voice_chime_show_bubble')
+            634 LOAD_GLOBAL             30 (DEFAULT_SHOW_BUBBLE)
+            646 PRECALL                  2
+            650 CALL                     2
+            660 LOAD_GLOBAL             30 (DEFAULT_SHOW_BUBBLE)
+
+370         672 PRECALL                  2
+            676 CALL                     2
+
+365         686 MAP_ADD                  1
+
+373         688 LOAD_CONST              15 ('show_quote')
+            690 LOAD_GLOBAL             29 (NULL + clean_flag)
+
+374         702 LOAD_FAST                0 (config)
+            704 LOAD_METHOD              6 (get)
+            726 LOAD_CONST              16 ('voice_chime_show_quote')
+            728 LOAD_GLOBAL             32 (DEFAULT_SHOW_QUOTE)
+            740 PRECALL                  2
+            744 CALL                     2
+            754 LOAD_GLOBAL             32 (DEFAULT_SHOW_QUOTE)
+
+373         766 PRECALL                  2
+            770 CALL                     2
+
+365         780 MAP_ADD                  1
+
+376         782 LOAD_CONST              17 ('custom_quotes_zh')
+            784 LOAD_GLOBAL             35 (NULL + clean_custom_quotes)
+            796 LOAD_FAST                0 (config)
+            798 LOAD_METHOD              6 (get)
+            820 LOAD_CONST              18 ('voice_chime_custom_quotes_zh')
+            822 LOAD_CONST               2 ('')
+            824 PRECALL                  2
+            828 CALL                     2
+            838 PRECALL                  1
+            842 CALL                     1
+
+365         852 MAP_ADD                  1
+
+377         854 LOAD_CONST              19 ('custom_quotes_en')
+            856 LOAD_GLOBAL             35 (NULL + clean_custom_quotes)
+            868 LOAD_FAST                0 (config)
+            870 LOAD_METHOD              6 (get)
+            892 LOAD_CONST              20 ('voice_chime_custom_quotes_en')
+            894 LOAD_CONST               2 ('')
+            896 PRECALL                  2
+            900 CALL                     2
+            910 PRECALL                  1
+            914 CALL                     1
+
+365         924 MAP_ADD                  1
+
+378         926 LOAD_CONST              21 ('backend')
+            928 LOAD_GLOBAL             37 (NULL + clean_backend)
+            940 LOAD_FAST                0 (config)
+            942 LOAD_METHOD              6 (get)
+            964 LOAD_CONST              22 ('voice_chime_tts_backend')
+            966 LOAD_GLOBAL             38 (DEFAULT_BACKEND)
+            978 PRECALL                  2
+            982 CALL                     2
+            992 PRECALL                  1
+            996 CALL                     1
+
+365        1006 MAP_ADD                  1
+
+379        1008 LOAD_CONST              23 ('fallback')
+           1010 LOAD_GLOBAL             29 (NULL + clean_flag)
+
+380        1022 LOAD_FAST                0 (config)
+           1024 LOAD_METHOD              6 (get)
+           1046 LOAD_CONST              24 ('voice_chime_tts_fallback')
+           1048 LOAD_GLOBAL             40 (DEFAULT_TTS_FALLBACK)
+           1060 PRECALL                  2
+           1064 CALL                     2
+           1074 LOAD_GLOBAL             40 (DEFAULT_TTS_FALLBACK)
+
+379        1086 PRECALL                  2
+           1090 CALL                     2
+
+365        1100 MAP_ADD                  1
+
+382        1102 LOAD_CONST              25 ('providers')
+           1104 LOAD_FAST                1 (providers)
+
+365        1106 MAP_ADD                  1
+
+384        1108 LOAD_CONST              26 ('voice')
+           1110 LOAD_FAST                5 (edge_values)
+           1112 LOAD_METHOD              6 (get)
+           1134 LOAD_CONST              26 ('voice')
+           1136 LOAD_GLOBAL             42 (DEFAULT_VOICE)
+           1148 PRECALL                  2
+           1152 CALL                     2
+
+365        1162 MAP_ADD                  1
+
+385        1164 LOAD_CONST              27 ('rate')
+           1166 LOAD_FAST                5 (edge_values)
+           1168 LOAD_METHOD              6 (get)
+           1190 LOAD_CONST              27 ('rate')
+           1192 LOAD_GLOBAL             44 (DEFAULT_RATE)
+           1204 PRECALL                  2
+           1208 CALL                     2
+
+365        1218 MAP_ADD                  1
+
+386        1220 LOAD_CONST              28 ('pitch')
+           1222 LOAD_FAST                5 (edge_values)
+           1224 LOAD_METHOD              6 (get)
+           1246 LOAD_CONST              28 ('pitch')
+           1248 LOAD_GLOBAL             46 (DEFAULT_PITCH)
+           1260 PRECALL                  2
+           1264 CALL                     2
+
+365        1274 MAP_ADD                  1
+
+387        1276 LOAD_CONST              29 ('mimo_model')
+           1278 LOAD_FAST                6 (mimo_values)
+           1280 LOAD_METHOD              6 (get)
+           1302 LOAD_CONST              30 ('model')
+           1304 LOAD_GLOBAL             48 (DEFAULT_MIMO_MODEL)
+           1316 PRECALL                  2
+           1320 CALL                     2
+
+365        1330 MAP_ADD                  1
+
+388        1332 LOAD_CONST              31 ('mimo_voice')
+           1334 LOAD_FAST                6 (mimo_values)
+           1336 LOAD_METHOD              6 (get)
+           1358 LOAD_CONST              26 ('voice')
+           1360 LOAD_GLOBAL             50 (DEFAULT_MIMO_VOICE)
+           1372 PRECALL                  2
+           1376 CALL                     2
+
+365        1386 MAP_ADD                  1
+
+389        1388 LOAD_CONST              32 ('mimo_style')
+           1390 LOAD_FAST                6 (mimo_values)
+           1392 LOAD_METHOD              6 (get)
+           1414 LOAD_CONST              33 ('style')
+           1416 LOAD_GLOBAL             52 (DEFAULT_MIMO_STYLE)
+           1428 PRECALL                  2
+           1432 CALL                     2
+
+365        1442 MAP_ADD                  1
+           1444 RETURN_VALUE

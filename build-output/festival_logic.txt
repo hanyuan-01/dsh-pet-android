@@ -1,0 +1,876 @@
+MODE_KEYS = ('times', 'custom')
+MODE_LABELS = {'times': '按提醒次数', 'custom': '自定义提醒时间'}
+MODE_TIMES = 'times'
+MODE_CUSTOM = 'custom'
+DEFAULT_MODE = 'times'
+DEFAULT_COUNT = 2
+MIN_COUNT = 1
+MAX_COUNT = 6
+DEFAULT_TIMES = '09:00'
+_WINDOW_START_MINUTE = 540
+_WINDOW_END_MINUTE = 1260
+DEFAULT_SHOW_QUOTE = True
+NO_FESTIVAL_TEXT = '今天没有特别的节日或节气。'
+CATEGORY_CN = 'cn'
+CATEGORY_SOLAR_TERM = 'solar_term'
+CATEGORY_WEST = 'west'
+CATEGORY_ORDER = ('cn', 'solar_term', 'west')
+KIND_SOLAR='solar' KIND_LUNAR='lunar' KIND_LUNAR_LAST='lunar_last' KIND_SOLAR_TERM='solar_term' KIND_EASTER='easter' KIND_NTH_WEEKDAY='nth_weekday'
+
+============================================================
+normalize_festival_config
+============================================================
+133           0 RESUME                   0
+
+138           2 LOAD_GLOBAL              1 (NULL + getattr)
+             14 LOAD_FAST                0 (config)
+             16 LOAD_CONST               1 ('get')
+             18 LOAD_CONST               2 (None)
+             20 PRECALL                  3
+             24 CALL                     3
+             34 STORE_FAST               1 (get)
+
+139          36 LOAD_FAST                1 (get)
+             38 POP_JUMP_FORWARD_IF_NOT_NONE    11 (to 62)
+
+140          40 LOAD_FAST                0 (config)
+             42 JUMP_IF_TRUE_OR_POP      1 (to 46)
+             44 BUILD_MAP                0
+        >>   46 STORE_FAST               2 (source)
+
+141          48 LOAD_FAST                2 (source)
+             50 LOAD_ATTR                1 (get)
+             60 STORE_FAST               1 (get)
+
+143     >>   62 LOAD_GLOBAL              5 (NULL + clean_flag)
+             74 PUSH_NULL
+             76 LOAD_FAST                1 (get)
+             78 LOAD_CONST               3 ('festival_reminder_enabled')
+             80 LOAD_CONST               4 (False)
+             82 PRECALL                  2
+             86 CALL                     2
+             96 LOAD_CONST               4 (False)
+             98 PRECALL                  2
+            102 CALL                     2
+
+144         112 LOAD_GLOBAL              5 (NULL + clean_flag)
+            124 PUSH_NULL
+            126 LOAD_FAST                1 (get)
+            128 LOAD_CONST               5 ('festival_reminder_cn')
+            130 LOAD_CONST               6 (True)
+            132 PRECALL                  2
+            136 CALL                     2
+            146 LOAD_CONST               6 (True)
+            148 PRECALL                  2
+            152 CALL                     2
+
+145         162 LOAD_GLOBAL              5 (NULL + clean_flag)
+            174 PUSH_NULL
+            176 LOAD_FAST                1 (get)
+            178 LOAD_CONST               7 ('festival_reminder_solar_terms')
+            180 LOAD_CONST               6 (True)
+            182 PRECALL                  2
+            186 CALL                     2
+            196 LOAD_CONST               6 (True)
+            198 PRECALL                  2
+            202 CALL                     2
+
+146         212 LOAD_GLOBAL              5 (NULL + clean_flag)
+            224 PUSH_NULL
+            226 LOAD_FAST                1 (get)
+            228 LOAD_CONST               8 ('festival_reminder_west')
+            230 LOAD_CONST               6 (True)
+            232 PRECALL                  2
+            236 CALL                     2
+            246 LOAD_CONST               6 (True)
+            248 PRECALL                  2
+            252 CALL                     2
+
+147         262 LOAD_GLOBAL              7 (NULL + clean_mode)
+            274 PUSH_NULL
+            276 LOAD_FAST                1 (get)
+            278 LOAD_CONST               9 ('festival_reminder_mode')
+            280 LOAD_GLOBAL              8 (DEFAULT_MODE)
+            292 PRECALL                  2
+            296 CALL                     2
+            306 PRECALL                  1
+            310 CALL                     1
+
+148         320 LOAD_GLOBAL             11 (NULL + clean_count)
+            332 PUSH_NULL
+            334 LOAD_FAST                1 (get)
+            336 LOAD_CONST              10 ('festival_reminder_count')
+            338 LOAD_GLOBAL             12 (DEFAULT_COUNT)
+            350 PRECALL                  2
+            354 CALL                     2
+            364 PRECALL                  1
+            368 CALL                     1
+
+149         378 LOAD_GLOBAL             15 (NULL + clean_custom_times)
+            390 PUSH_NULL
+            392 LOAD_FAST                1 (get)
+            394 LOAD_CONST              11 ('festival_reminder_times')
+            396 LOAD_GLOBAL             16 (DEFAULT_TIMES)
+            408 PRECALL                  2
+            412 CALL                     2
+            422 PRECALL                  1
+            426 CALL                     1
+
+150         436 LOAD_GLOBAL              5 (NULL + clean_flag)
+
+151         448 PUSH_NULL
+            450 LOAD_FAST                1 (get)
+            452 LOAD_CONST              12 ('festival_reminder_show_quote')
+            454 LOAD_GLOBAL             18 (DEFAULT_SHOW_QUOTE)
+            466 PRECALL                  2
+            470 CALL                     2
+            480 LOAD_GLOBAL             18 (DEFAULT_SHOW_QUOTE)
+
+150         492 PRECALL                  2
+            496 CALL                     2
+
+153         506 LOAD_GLOBAL              5 (NULL + clean_flag)
+            518 PUSH_NULL
+            520 LOAD_FAST                1 (get)
+            522 LOAD_CONST              13 ('festival_reminder_speak')
+            524 LOAD_CONST               4 (False)
+            526 PRECALL                  2
+            530 CALL                     2
+            540 LOAD_CONST               4 (False)
+            542 PRECALL                  2
+            546 CALL                     2
+
+154         556 LOAD_GLOBAL             21 (NULL + clean_custom_quotes)
+            568 PUSH_NULL
+            570 LOAD_FAST                1 (get)
+            572 LOAD_CONST              14 ('festival_custom_quotes_cn')
+            574 LOAD_CONST              15 ('')
+            576 PRECALL                  2
+            580 CALL                     2
+            590 PRECALL                  1
+            594 CALL                     1
+
+155         604 LOAD_GLOBAL             21 (NULL + clean_custom_quotes)
+            616 PUSH_NULL
+            618 LOAD_FAST                1 (get)
+            620 LOAD_CONST              16 ('festival_custom_quotes_west')
+            622 LOAD_CONST              15 ('')
+            624 PRECALL                  2
+            628 CALL                     2
+            638 PRECALL                  1
+            642 CALL                     1
+
+142         652 LOAD_CONST              17 (('enabled', 'cn', 'solar_terms', 'west', 'mode', 'count', 'times', 'show_quote', 'speak', 'custom_quotes_cn', 'custom_quotes_west'))
+            654 BUILD_CONST_KEY_MAP     11
+            656 RETURN_VALUE
+
+============================================================
+enabled_categories
+============================================================
+159           0 RESUME                   0
+
+161           2 LOAD_GLOBAL              1 (NULL + set)
+             14 PRECALL                  0
+             18 CALL                     0
+             28 STORE_FAST               1 (result)
+
+162          30 LOAD_FAST                0 (cfg)
+             32 LOAD_METHOD              1 (get)
+             54 LOAD_CONST               1 ('cn')
+             56 PRECALL                  1
+             60 CALL                     1
+             70 POP_JUMP_FORWARD_IF_FALSE    26 (to 124)
+
+163          72 LOAD_FAST                1 (result)
+             74 LOAD_METHOD              2 (add)
+             96 LOAD_GLOBAL              6 (CATEGORY_CN)
+            108 PRECALL                  1
+            112 CALL                     1
+            122 POP_TOP
+
+164     >>  124 LOAD_FAST                0 (cfg)
+            126 LOAD_METHOD              1 (get)
+            148 LOAD_CONST               2 ('solar_terms')
+            150 PRECALL                  1
+            154 CALL                     1
+            164 POP_JUMP_FORWARD_IF_FALSE    26 (to 218)
+
+165         166 LOAD_FAST                1 (result)
+            168 LOAD_METHOD              2 (add)
+            190 LOAD_GLOBAL              8 (CATEGORY_SOLAR_TERM)
+            202 PRECALL                  1
+            206 CALL                     1
+            216 POP_TOP
+
+166     >>  218 LOAD_FAST                0 (cfg)
+            220 LOAD_METHOD              1 (get)
+            242 LOAD_CONST               3 ('west')
+            244 PRECALL                  1
+            248 CALL                     1
+            258 POP_JUMP_FORWARD_IF_FALSE    26 (to 312)
+
+167         260 LOAD_FAST                1 (result)
+            262 LOAD_METHOD              2 (add)
+            284 LOAD_GLOBAL             10 (CATEGORY_WEST)
+            296 PRECALL                  1
+            300 CALL                     1
+            310 POP_TOP
+
+168     >>  312 LOAD_GLOBAL             13 (NULL + frozenset)
+            324 LOAD_FAST                1 (result)
+            326 PRECALL                  1
+            330 CALL                     1
+            340 RETURN_VALUE
+
+============================================================
+is_festival_enabled
+============================================================
+171           0 RESUME                   0
+
+177           2 LOAD_GLOBAL              1 (NULL + bool)
+             14 LOAD_GLOBAL              3 (NULL + set)
+             26 LOAD_FAST                0 (festival)
+             28 LOAD_ATTR                2 (categories)
+             38 PRECALL                  1
+             42 CALL                     1
+             52 LOAD_GLOBAL              7 (NULL + enabled_categories)
+             64 LOAD_FAST                1 (cfg)
+             66 PRECALL                  1
+             70 CALL                     1
+             80 BINARY_OP                1 (&)
+             84 PRECALL                  1
+             88 CALL                     1
+             98 RETURN_VALUE
+
+============================================================
+festivals_on
+============================================================
+              0 MAKE_CELL                0 (day)
+              2 MAKE_CELL                1 (cfg)
+              4 MAKE_CELL                3 (order)
+
+203           6 RESUME                   0
+
+208           8 LOAD_CLOSURE             1 (cfg)
+             10 LOAD_CLOSURE             0 (day)
+             12 BUILD_TUPLE              2
+             14 LOAD_CONST               1 (<code object <listcomp> at 0x000002929DD0A120, file "pet\festival\__init__.py", line 208>)
+             16 MAKE_FUNCTION            8 (closure)
+             18 LOAD_GLOBAL              0 (FESTIVALS)
+             30 GET_ITER
+             32 PRECALL                  0
+             36 CALL                     0
+             46 STORE_FAST               2 (hits)
+
+209          48 LOAD_CONST               2 (<code object <dictcomp> at 0x000002929DD1B4B0, file "pet\festival\__init__.py", line 209>)
+             50 MAKE_FUNCTION            0
+             52 LOAD_GLOBAL              3 (NULL + enumerate)
+             64 LOAD_GLOBAL              4 (CATEGORY_ORDER)
+             76 PRECALL                  1
+             80 CALL                     1
+             90 GET_ITER
+             92 PRECALL                  0
+             96 CALL                     0
+            106 STORE_DEREF              3 (order)
+
+210         108 LOAD_FAST                2 (hits)
+            110 LOAD_METHOD              3 (sort)
+            132 LOAD_CLOSURE             3 (order)
+            134 BUILD_TUPLE              1
+            136 LOAD_CONST               3 (<code object <lambda> at 0x000002929DD0A230, file "pet\festival\__init__.py", line 210>)
+            138 MAKE_FUNCTION            8 (closure)
+            140 KW_NAMES                 4
+            142 PRECALL                  1
+            146 CALL                     1
+            156 POP_TOP
+
+211         158 LOAD_GLOBAL              9 (NULL + tuple)
+            170 LOAD_FAST                2 (hits)
+            172 PRECALL                  1
+            176 CALL                     1
+            186 RETURN_VALUE
+
+Disassembly of <code object <listcomp> at 0x000002929DD0A120, file "pet\festival\__init__.py", line 208>:
+              0 COPY_FREE_VARS           2
+
+208           2 RESUME                   0
+              4 BUILD_LIST               0
+              6 LOAD_FAST                0 (.0)
+        >>    8 FOR_ITER                36 (to 82)
+             10 STORE_FAST               1 (f)
+             12 LOAD_GLOBAL              1 (NULL + is_festival_enabled)
+             24 LOAD_FAST                1 (f)
+             26 LOAD_DEREF               2 (cfg)
+             28 PRECALL                  2
+             32 CALL                     2
+             42 POP_JUMP_BACKWARD_IF_FALSE    18 (to 8)
+             44 LOAD_GLOBAL              3 (NULL + _matches)
+             56 LOAD_FAST                1 (f)
+             58 LOAD_DEREF               3 (day)
+             60 PRECALL                  2
+             64 CALL                     2
+             74 POP_JUMP_BACKWARD_IF_FALSE    34 (to 8)
+             76 LOAD_FAST                1 (f)
+             78 LIST_APPEND              2
+             80 JUMP_BACKWARD           37 (to 8)
+        >>   82 RETURN_VALUE
+
+Disassembly of <code object <dictcomp> at 0x000002929DD1B4B0, file "pet\festival\__init__.py", line 209>:
+209           0 RESUME                   0
+              2 BUILD_MAP                0
+              4 LOAD_FAST                0 (.0)
+        >>    6 FOR_ITER                 8 (to 24)
+              8 UNPACK_SEQUENCE          2
+             12 STORE_FAST               1 (index)
+             14 STORE_FAST               2 (name)
+             16 LOAD_FAST                2 (name)
+             18 LOAD_FAST                1 (index)
+             20 MAP_ADD                  2
+             22 JUMP_BACKWARD            9 (to 6)
+        >>   24 RETURN_VALUE
+
+Disassembly of <code object <lambda> at 0x000002929DD0A230, file "pet\festival\__init__.py", line 210>:
+              0 COPY_FREE_VARS           1
+
+210           2 RESUME                   0
+              4 LOAD_GLOBAL              1 (NULL + min)
+             16 LOAD_CLOSURE             1 (order)
+             18 BUILD_TUPLE              1
+             20 LOAD_CONST               1 (<code object <genexpr> at 0x000002929D7F3A30, file "pet\festival\__init__.py", line 210>)
+             22 MAKE_FUNCTION            8 (closure)
+             24 LOAD_FAST                0 (f)
+             26 LOAD_ATTR                1 (categories)
+             36 GET_ITER
+             38 PRECALL                  0
+             42 CALL                     0
+             52 PRECALL                  1
+             56 CALL                     1
+             66 LOAD_FAST                0 (f)
+             68 LOAD_ATTR                2 (name)
+             78 BUILD_TUPLE              2
+             80 RETURN_VALUE
+
+Disassembly of <code object <genexpr> at 0x000002929D7F3A30, file "pet\festival\__init__.py", line 210>:
+              0 COPY_FREE_VARS           1
+
+210           2 RETURN_GENERATOR
+              4 POP_TOP
+              6 RESUME                   0
+              8 LOAD_FAST                0 (.0)
+        >>   10 FOR_ITER                26 (to 64)
+             12 STORE_FAST               1 (c)
+             14 LOAD_DEREF               2 (order)
+             16 LOAD_METHOD              0 (get)
+             38 LOAD_FAST                1 (c)
+             40 LOAD_CONST               0 (99)
+             42 PRECALL                  2
+             46 CALL                     2
+             56 YIELD_VALUE
+             58 RESUME                   1
+             60 POP_TOP
+             62 JUMP_BACKWARD           27 (to 10)
+        >>   64 LOAD_CONST               1 (None)
+             66 RETURN_VALUE
+
+============================================================
+reminder_times
+============================================================
+              0 MAKE_CELL                4 (step)
+
+214           2 RESUME                   0
+
+221           4 LOAD_FAST                0 (cfg)
+              6 LOAD_METHOD              0 (get)
+             28 LOAD_CONST               1 ('mode')
+             30 PRECALL                  1
+             34 CALL                     1
+             44 LOAD_GLOBAL              2 (MODE_CUSTOM)
+             56 COMPARE_OP               2 (==)
+             62 POP_JUMP_FORWARD_IF_FALSE    59 (to 182)
+
+222          64 LOAD_GLOBAL              5 (NULL + tuple)
+             76 LOAD_GLOBAL              7 (NULL + sorted)
+             88 LOAD_FAST                0 (cfg)
+             90 LOAD_METHOD              0 (get)
+            112 LOAD_CONST               2 ('times')
+            114 PRECALL                  1
+            118 CALL                     1
+            128 JUMP_IF_TRUE_OR_POP      1 (to 132)
+            130 LOAD_CONST               3 (())
+        >>  132 PRECALL                  1
+            136 CALL                     1
+            146 PRECALL                  1
+            150 CALL                     1
+            160 STORE_FAST               1 (times)
+
+223         162 LOAD_FAST                1 (times)
+            164 JUMP_IF_TRUE_OR_POP      7 (to 180)
+            166 LOAD_GLOBAL              8 (DEFAULT_TIMES)
+            178 BUILD_TUPLE              1
+        >>  180 RETURN_VALUE
+
+224     >>  182 LOAD_GLOBAL             11 (NULL + int)
+            194 LOAD_FAST                0 (cfg)
+            196 LOAD_METHOD              0 (get)
+            218 LOAD_CONST               4 ('count')
+            220 LOAD_GLOBAL             12 (DEFAULT_COUNT)
+            232 PRECALL                  2
+            236 CALL                     2
+            246 PRECALL                  1
+            250 CALL                     1
+            260 STORE_FAST               2 (count)
+
+225         262 LOAD_GLOBAL             15 (NULL + max)
+            274 LOAD_GLOBAL             16 (MIN_COUNT)
+            286 LOAD_GLOBAL             19 (NULL + min)
+            298 LOAD_GLOBAL             20 (MAX_COUNT)
+            310 LOAD_FAST                2 (count)
+            312 PRECALL                  2
+            316 CALL                     2
+            326 PRECALL                  2
+            330 CALL                     2
+            340 STORE_FAST               2 (count)
+
+226         342 LOAD_FAST                2 (count)
+            344 LOAD_CONST               5 (1)
+            346 COMPARE_OP               2 (==)
+            352 POP_JUMP_FORWARD_IF_FALSE    21 (to 396)
+
+227         354 LOAD_GLOBAL             23 (NULL + _fmt_minutes)
+            366 LOAD_GLOBAL             24 (_WINDOW_START_MINUTE)
+            378 PRECALL                  1
+            382 CALL                     1
+            392 BUILD_TUPLE              1
+            394 RETURN_VALUE
+
+228     >>  396 LOAD_GLOBAL             26 (_WINDOW_END_MINUTE)
+            408 LOAD_GLOBAL             24 (_WINDOW_START_MINUTE)
+            420 BINARY_OP               10 (-)
+            424 STORE_FAST               3 (span)
+
+229         426 LOAD_FAST                3 (span)
+            428 LOAD_FAST                2 (count)
+            430 LOAD_CONST               5 (1)
+            432 BINARY_OP               10 (-)
+            436 BINARY_OP               11 (/)
+            440 STORE_DEREF              4 (step)
+
+230         442 LOAD_GLOBAL              5 (NULL + tuple)
+            454 LOAD_CLOSURE             4 (step)
+            456 BUILD_TUPLE              1
+            458 LOAD_CONST               6 (<code object <genexpr> at 0x000002929DD21110, file "pet\festival\__init__.py", line 230>)
+            460 MAKE_FUNCTION            8 (closure)
+
+231         462 LOAD_GLOBAL             29 (NULL + range)
+            474 LOAD_FAST                2 (count)
+            476 PRECALL                  1
+            480 CALL                     1
+
+230         490 GET_ITER
+            492 PRECALL                  0
+            496 CALL                     0
+            506 PRECALL                  1
+            510 CALL                     1
+            520 RETURN_VALUE
+
+Disassembly of <code object <genexpr> at 0x000002929DD21110, file "pet\festival\__init__.py", line 230>:
+              0 COPY_FREE_VARS           1
+
+230           2 RETURN_GENERATOR
+              4 POP_TOP
+              6 RESUME                   0
+              8 LOAD_FAST                0 (.0)
+        >>   10 FOR_ITER                43 (to 98)
+
+231          12 STORE_FAST               1 (index)
+             14 LOAD_GLOBAL              1 (NULL + _fmt_minutes)
+             26 LOAD_GLOBAL              3 (NULL + round)
+             38 LOAD_GLOBAL              4 (_WINDOW_START_MINUTE)
+             50 LOAD_FAST                1 (index)
+             52 LOAD_DEREF               2 (step)
+             54 BINARY_OP                5 (*)
+             58 BINARY_OP                0 (+)
+             62 PRECALL                  1
+             66 CALL                     1
+             76 PRECALL                  1
+             80 CALL                     1
+
+230          90 YIELD_VALUE
+             92 RESUME                   1
+             94 POP_TOP
+             96 JUMP_BACKWARD           44 (to 10)
+        >>   98 LOAD_CONST               0 (None)
+            100 RETURN_VALUE
+
+============================================================
+quote_pool
+============================================================
+235           0 RESUME                   0
+
+242           2 LOAD_GLOBAL              1 (NULL + set)
+             14 LOAD_FAST                0 (festival)
+             16 LOAD_ATTR                1 (categories)
+             26 PRECALL                  1
+             30 CALL                     1
+             40 STORE_FAST               2 (categories)
+
+243          42 LOAD_GLOBAL              4 (CATEGORY_WEST)
+             54 LOAD_FAST                2 (categories)
+             56 CONTAINS_OP              0
+             58 POP_JUMP_FORWARD_IF_FALSE   200 (to 460)
+             60 LOAD_FAST                2 (categories)
+             62 LOAD_GLOBAL              6 (CATEGORY_CN)
+             74 LOAD_GLOBAL              8 (CATEGORY_SOLAR_TERM)
+             86 BUILD_SET                2
+             88 BINARY_OP                1 (&)
+             92 POP_JUMP_FORWARD_IF_TRUE   183 (to 460)
+
+245          94 LOAD_GLOBAL             11 (NULL + tuple)
+            106 LOAD_GLOBAL             13 (NULL + QUOTES_WEST)
+            118 LOAD_ATTR                7 (get)
+            128 LOAD_FAST                0 (festival)
+            130 LOAD_ATTR                8 (id)
+            140 LOAD_CONST               1 (())
+            142 PRECALL                  2
+            146 CALL                     2
+            156 PRECALL                  1
+            160 CALL                     1
+
+246         170 LOAD_GLOBAL             11 (NULL + tuple)
+            182 LOAD_GLOBAL             19 (NULL + QUOTES_WEST_MOVIE)
+            194 LOAD_ATTR                7 (get)
+            204 LOAD_FAST                0 (festival)
+            206 LOAD_ATTR                8 (id)
+            216 LOAD_CONST               1 (())
+            218 PRECALL                  2
+            222 CALL                     2
+            232 PRECALL                  1
+            236 CALL                     1
+
+245         246 BINARY_OP                0 (+)
+
+247         250 LOAD_GLOBAL             11 (NULL + tuple)
+            262 LOAD_GLOBAL             21 (NULL + QUOTES_WEST_GAME)
+            274 LOAD_ATTR                7 (get)
+            284 LOAD_FAST                0 (festival)
+            286 LOAD_ATTR                8 (id)
+            296 LOAD_CONST               1 (())
+            298 PRECALL                  2
+            302 CALL                     2
+            312 PRECALL                  1
+            316 CALL                     1
+
+245         326 BINARY_OP                0 (+)
+
+248         330 LOAD_GLOBAL             11 (NULL + tuple)
+            342 LOAD_GLOBAL             23 (NULL + QUOTES_WEST_SONG)
+            354 LOAD_ATTR                7 (get)
+            364 LOAD_FAST                0 (festival)
+            366 LOAD_ATTR                8 (id)
+            376 LOAD_CONST               1 (())
+            378 PRECALL                  2
+            382 CALL                     2
+            392 PRECALL                  1
+            396 CALL                     1
+
+245         406 BINARY_OP                0 (+)
+
+244         410 STORE_FAST               3 (builtin)
+
+250         412 LOAD_FAST                1 (cfg)
+            414 LOAD_METHOD              7 (get)
+            436 LOAD_CONST               2 ('custom_quotes_west')
+            438 PRECALL                  1
+            442 CALL                     1
+            452 JUMP_IF_TRUE_OR_POP      1 (to 456)
+            454 LOAD_CONST               1 (())
+        >>  456 STORE_FAST               4 (custom)
+            458 JUMP_FORWARD            62 (to 584)
+
+252     >>  460 LOAD_GLOBAL             11 (NULL + tuple)
+            472 LOAD_GLOBAL             25 (NULL + QUOTES_CN)
+            484 LOAD_ATTR                7 (get)
+            494 LOAD_FAST                0 (festival)
+            496 LOAD_ATTR                8 (id)
+            506 LOAD_CONST               1 (())
+            508 PRECALL                  2
+            512 CALL                     2
+            522 PRECALL                  1
+            526 CALL                     1
+            536 STORE_FAST               3 (builtin)
+
+253         538 LOAD_FAST                1 (cfg)
+            540 LOAD_METHOD              7 (get)
+            562 LOAD_CONST               3 ('custom_quotes_cn')
+            564 PRECALL                  1
+            568 CALL                     1
+            578 JUMP_IF_TRUE_OR_POP      1 (to 582)
+            580 LOAD_CONST               1 (())
+        >>  582 STORE_FAST               4 (custom)
+
+254     >>  584 LOAD_FAST                3 (builtin)
+            586 LOAD_GLOBAL             11 (NULL + tuple)
+            598 LOAD_FAST                4 (custom)
+            600 PRECALL                  1
+            604 CALL                     1
+            614 BINARY_OP                0 (+)
+            618 RETURN_VALUE
+
+============================================================
+pick_quote
+============================================================
+257           0 RESUME                   0
+
+263           2 LOAD_GLOBAL              1 (NULL + quote_pool)
+             14 LOAD_FAST                0 (festival)
+             16 LOAD_FAST                3 (cfg)
+             18 PRECALL                  2
+             22 CALL                     2
+             32 STORE_FAST               4 (pool)
+
+264          34 LOAD_FAST                4 (pool)
+             36 POP_JUMP_FORWARD_IF_TRUE     2 (to 42)
+
+265          38 LOAD_CONST               1 ('')
+             40 RETURN_VALUE
+
+266     >>   42 LOAD_FAST                4 (pool)
+             44 LOAD_FAST                1 (day)
+             46 LOAD_METHOD              1 (toordinal)
+             68 PRECALL                  0
+             72 CALL                     0
+             82 LOAD_GLOBAL              5 (NULL + int)
+             94 LOAD_FAST                2 (index)
+             96 PRECALL                  1
+            100 CALL                     1
+            110 BINARY_OP                0 (+)
+            114 LOAD_GLOBAL              7 (NULL + len)
+            126 LOAD_FAST                4 (pool)
+            128 PRECALL                  1
+            132 CALL                     1
+            142 BINARY_OP                6 (%)
+            146 BINARY_SUBSCR
+            156 RETURN_VALUE
+
+============================================================
+build_festival_text
+============================================================
+269           0 RESUME                   0
+
+274           2 LOAD_GLOBAL              1 (NULL + festivals_on)
+             14 LOAD_FAST                0 (day)
+             16 LOAD_FAST                1 (cfg)
+             18 PRECALL                  2
+             22 CALL                     2
+             32 STORE_FAST               3 (hits)
+
+275          34 LOAD_FAST                3 (hits)
+             36 POP_JUMP_FORWARD_IF_TRUE     2 (to 42)
+
+276          38 LOAD_CONST               1 ('')
+             40 RETURN_VALUE
+
+277     >>   42 LOAD_CONST               2 ('、')
+             44 LOAD_METHOD              1 (join)
+             66 LOAD_CONST               3 (<code object <genexpr> at 0x000002929DD19370, file "pet\festival\__init__.py", line 277>)
+             68 MAKE_FUNCTION            0
+             70 LOAD_FAST                3 (hits)
+             72 GET_ITER
+             74 PRECALL                  0
+             78 CALL                     0
+             88 PRECALL                  1
+             92 CALL                     1
+            102 STORE_FAST               4 (names)
+
+278         104 LOAD_CONST               4 ('今天是')
+            106 LOAD_FAST                4 (names)
+            108 FORMAT_VALUE             0
+            110 LOAD_CONST               5 ('。')
+            112 BUILD_STRING             3
+            114 STORE_FAST               5 (text)
+
+279         116 LOAD_FAST                1 (cfg)
+            118 LOAD_METHOD              2 (get)
+            140 LOAD_CONST               6 ('show_quote')
+            142 LOAD_GLOBAL              6 (DEFAULT_SHOW_QUOTE)
+            154 PRECALL                  2
+            158 CALL                     2
+            168 POP_JUMP_FORWARD_IF_FALSE    31 (to 232)
+
+280         170 LOAD_GLOBAL              9 (NULL + pick_quote)
+            182 LOAD_FAST                3 (hits)
+            184 LOAD_CONST               7 (0)
+            186 BINARY_SUBSCR
+            196 LOAD_FAST                0 (day)
+            198 LOAD_FAST                2 (index)
+            200 LOAD_FAST                1 (cfg)
+            202 PRECALL                  4
+            206 CALL                     4
+            216 STORE_FAST               6 (quote)
+
+281         218 LOAD_FAST                6 (quote)
+            220 POP_JUMP_FORWARD_IF_FALSE     5 (to 232)
+
+282         222 LOAD_FAST                5 (text)
+            224 LOAD_FAST                6 (quote)
+            226 BINARY_OP               13 (+=)
+            230 STORE_FAST               5 (text)
+
+283     >>  232 LOAD_FAST                5 (text)
+            234 RETURN_VALUE
+
+Disassembly of <code object <genexpr> at 0x000002929DD19370, file "pet\festival\__init__.py", line 277>:
+277           0 RETURN_GENERATOR
+              2 POP_TOP
+              4 RESUME                   0
+              6 LOAD_FAST                0 (.0)
+        >>    8 FOR_ITER                11 (to 32)
+             10 STORE_FAST               1 (festival)
+             12 LOAD_FAST                1 (festival)
+             14 LOAD_ATTR                0 (name)
+             24 YIELD_VALUE
+             26 RESUME                   1
+             28 POP_TOP
+             30 JUMP_BACKWARD           12 (to 8)
+        >>   32 LOAD_CONST               0 (None)
+             34 RETURN_VALUE
+
+============================================================
+reminder_slot
+============================================================
+286           0 RESUME                   0
+
+292           2 LOAD_FAST                0 (now)
+              4 LOAD_METHOD              0 (date)
+             26 PRECALL                  0
+             30 CALL                     0
+             40 STORE_FAST               2 (day)
+
+293          42 LOAD_FAST                0 (now)
+             44 LOAD_METHOD              1 (strftime)
+             66 LOAD_CONST               1 ('%H:%M')
+             68 PRECALL                  1
+             72 CALL                     1
+             82 STORE_FAST               3 (hhmm)
+
+294          84 LOAD_FAST                3 (hhmm)
+             86 LOAD_GLOBAL              5 (NULL + reminder_times)
+             98 LOAD_FAST                1 (cfg)
+            100 PRECALL                  1
+            104 CALL                     1
+            114 CONTAINS_OP              1
+            116 POP_JUMP_FORWARD_IF_FALSE     2 (to 122)
+
+295         118 LOAD_CONST               2 ('')
+            120 RETURN_VALUE
+
+296     >>  122 LOAD_GLOBAL              7 (NULL + festivals_on)
+            134 LOAD_FAST                2 (day)
+            136 LOAD_FAST                1 (cfg)
+            138 PRECALL                  2
+            142 CALL                     2
+            152 POP_JUMP_FORWARD_IF_TRUE     2 (to 158)
+
+297         154 LOAD_CONST               2 ('')
+            156 RETURN_VALUE
+
+298     >>  158 LOAD_FAST                2 (day)
+            160 LOAD_METHOD              4 (isoformat)
+            182 PRECALL                  0
+            186 CALL                     0
+            196 FORMAT_VALUE             0
+            198 LOAD_CONST               3 ('T')
+            200 LOAD_FAST                3 (hhmm)
+            202 FORMAT_VALUE             0
+            204 BUILD_STRING             3
+            206 RETURN_VALUE
+
+============================================================
+startup_slot
+============================================================
+301           0 RESUME                   0
+
+310           2 LOAD_FAST                0 (now)
+              4 LOAD_METHOD              0 (date)
+             26 PRECALL                  0
+             30 CALL                     0
+             40 STORE_FAST               2 (day)
+
+311          42 LOAD_GLOBAL              3 (NULL + festivals_on)
+             54 LOAD_FAST                2 (day)
+             56 LOAD_FAST                1 (cfg)
+             58 PRECALL                  2
+             62 CALL                     2
+             72 POP_JUMP_FORWARD_IF_TRUE     2 (to 78)
+
+312          74 LOAD_CONST               1 ('')
+             76 RETURN_VALUE
+
+313     >>   78 LOAD_GLOBAL              5 (NULL + reminder_times)
+             90 LOAD_FAST                1 (cfg)
+             92 PRECALL                  1
+             96 CALL                     1
+            106 STORE_FAST               3 (times)
+
+314         108 LOAD_FAST                3 (times)
+            110 POP_JUMP_FORWARD_IF_TRUE     2 (to 116)
+
+315         112 LOAD_CONST               1 ('')
+            114 RETURN_VALUE
+
+316     >>  116 LOAD_FAST                0 (now)
+            118 LOAD_METHOD              3 (strftime)
+            140 LOAD_CONST               2 ('%H:%M')
+            142 PRECALL                  1
+            146 CALL                     1
+            156 LOAD_FAST                3 (times)
+            158 LOAD_CONST               3 (0)
+            160 BINARY_SUBSCR
+            170 COMPARE_OP               0 (<)
+            176 POP_JUMP_FORWARD_IF_FALSE     2 (to 182)
+
+317         178 LOAD_CONST               1 ('')
+            180 RETURN_VALUE
+
+318     >>  182 LOAD_FAST                2 (day)
+            184 LOAD_METHOD              4 (isoformat)
+            206 PRECALL                  0
+            210 CALL                     0
+            220 FORMAT_VALUE             0
+            222 LOAD_CONST               4 ('#startup')
+            224 BUILD_STRING             2
+            226 RETURN_VALUE
+
+============================================================
+_fmt_minutes
+============================================================
+113           0 RESUME                   0
+
+114           2 LOAD_GLOBAL              1 (NULL + max)
+             14 LOAD_CONST               1 (0)
+             16 LOAD_GLOBAL              3 (NULL + min)
+             28 LOAD_CONST               2 (1439)
+             30 LOAD_GLOBAL              5 (NULL + int)
+             42 LOAD_FAST                0 (minutes)
+             44 PRECALL                  1
+             48 CALL                     1
+             58 PRECALL                  2
+             62 CALL                     2
+             72 PRECALL                  2
+             76 CALL                     2
+             86 STORE_FAST               0 (minutes)
+
+115          88 LOAD_FAST                0 (minutes)
+             90 LOAD_CONST               3 (60)
+             92 BINARY_OP                2 (//)
+             96 LOAD_CONST               4 ('02d')
+             98 FORMAT_VALUE             4 (with format)
+            100 LOAD_CONST               5 (':')
+            102 LOAD_FAST                0 (minutes)
+            104 LOAD_CONST               3 (60)
+            106 BINARY_OP                6 (%)
+            110 LOAD_CONST               4 ('02d')
+            112 FORMAT_VALUE             4 (with format)
+            114 BUILD_STRING             3
+            116 RETURN_VALUE
+

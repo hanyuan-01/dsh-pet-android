@@ -1,0 +1,52 @@
+=== 主动看屏幕 ===
+  java\com\dshpet\service\PetService.kt:671: showBubble("主动看屏幕：开（只在画面变了才说话）", 3000)
+  java\com\dshpet\service\PetService.kt:676: showBubble("主动看屏幕：开，但还需要允许「屏幕录制」权限～", 4000)
+  java\com\dshpet\service\PetService.kt:680: showBubble("主动看屏幕：关", 2500)
+
+=== 主动识屏 ===
+  java\com\dshpet\service\ProactiveWatcherService.kt:205: NotificationChannel(CHANNEL, "主动识屏", NotificationManager.IMPORTANCE_MIN),
+  java\com\dshpet\service\ProactiveWatcherService.kt:214: .setContentTitle("DSH-Pet 主动识屏")
+  java\com\dshpet\ui\MenuModel.kt:101: Item("proactive_screen", "主动识屏"),
+
+=== 表演一个 ===
+  (none)
+
+=== 还没有待办 ===
+  java\com\dshpet\ui\TodoActivity.kt:177: addView(ui.itemDesc("还没有待办。"))
+
+=== 其他动画 ===
+  (none)
+
+=== 自定义提醒时间 ===
+  java\com\dshpet\ui\SettingsActivity.kt:226: listOf("按提醒次数", "自定义提醒时间"),
+  java\com\dshpet\ui\SettingsActivity.kt:238: addView(ui.labelled("自定义提醒时间", "多个时间用逗号分隔，如 08:00, 20:30"))
+
+=== 自定义时间点 ===
+  java\com\dshpet\ui\SettingsActivity.kt:173: addView(ui.labelled("自定义时间点", "仅选择「自定义时间点」时生效，格式 09:30, 18:00"))
+  java\com\dshpet\voice\VoiceChime.kt:58: "整点报时", "每 30 分钟", "每 15 分钟", "每 5 分钟", "每分钟", "自定义时间点",
+
+=== 每天提醒次数 ===
+  java\com\dshpet\ui\SettingsActivity.kt:233: addView(ui.labelled("每天提醒次数", "1–6 次，均匀分布在 09:00–21:00"))
+
+=== 添加一条待办 ===
+  (none)
+
+=== 打开应用信息 ===
+  java\com\dshpet\ui\SettingsActivity.kt:362: permHost.addView(ui.outlineButton("打开应用信息") {
+
+=== 打开通知使用权 ===
+  java\com\dshpet\ui\SettingsActivity.kt:347: permHost.addView(ui.outlineButton("打开通知使用权") {
+
+=== 已是最新 ===
+  java\com\dshpet\service\PetService.kt:644: // "已是最新" for a fixed literal that would go stale on the next build.
+
+=== 电池白名单 ===
+  java\com\dshpet\ui\SettingsActivity.kt:331: permHost.addView(ui.statusLine("电池白名单", battery))
+  res\values\strings.xml:14: <string name="main_intro">桌宠需要「悬浮窗」权限才能显示在其他应用之上。建议同时开启通知与电池白名单，避免被系统清理。</string>
+  res\values\strings.xml:15: <string name="main_status">悬浮窗 %1$s　通知 %2$s　电池白名单 %3$s</string>
+
+=== 悬浮窗权限 ===
+  java\com\dshpet\ui\SettingsActivity.kt:323: permHost.addView(ui.statusLine("悬浮窗权限", overlay))
+  java\com\dshpet\ui\SettingsActivity.kt:337: permHost.addView(ui.primaryButton("授予悬浮窗权限") {
+  res\values\strings.xml:16: <string name="perm_overlay">① 授予悬浮窗权限</string>
+

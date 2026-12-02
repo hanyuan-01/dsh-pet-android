@@ -1,0 +1,71 @@
+menu items (non-separator): 53   separators: 6
+
+OK   ojingjing              厉害了我的鲸
+OK   chat                   AI 对话
+MISS look_screen            看看屏幕
+OK   screen_capture         截图提问
+OK   animations_hub         播放动画           (submenu, filled by animationMenu())
+OK   character              切换角色
+OK   playback_speed         播放速率
+OK   size                   大小
+OK   music                  音乐             (submenu, static children)
+OK   music_pause            暂停 / 播放
+OK   music_next             切歌
+OK   music_prev             上一首
+OK   music_quit             退出音乐模式
+OK   music_lyric_align      歌词对齐
+OK   music_open_netease     打开网易云并播放
+OK   music_open_qqmusic     打开QQ音乐并播放
+OK   music_open_kugou       打开酷狗音乐并播放
+OK   music_open_soda        打开汽水音乐并播放
+OK   pet_controls           桌宠控制           (submenu, static children)
+OK   drag_physics           拖动物理
+OK   no_move                不移动
+OK   on_top                 窗口置顶
+OK   autostart              开机自启
+OK   return_corner          回到右下角
+OK   hide_pet               隐藏桌宠
+OK   spawn_pet              生小肥鱼
+OK   clear_spawned_pets     退出子肥鱼
+OK   agent_cost             显示本轮消费
+OK   golden_spin            黄金回旋
+OK   edge_probe             边缘探头
+OK   quick_launch           快捷启动
+OK   tools_help             工具与帮助          (submenu, static children)
+OK   balance                DeepSeek 余额
+OK   harness                启动 DeepSeek Harness
+OK   deepseek_web           打开网页版 DeepSeek
+OK   check_update           检查更新
+OK   network_info           网络信息
+OK   github_project         GitHub 项目页
+OK   quark_download         夸克网盘下载
+OK   agent_link             智能体联动
+OK   proactive_screen       主动识屏
+OK   todo_panel             待办提醒
+OK   quiet_mode             免打扰
+OK   memory_trim            回收内存
+OK   weather                查看天气
+OK   weather_cities         天气城市
+OK   voice_chime_now        立即报时
+OK   voice_chime_toggle     启用语音报时
+OK   festival_now           今日节日
+OK   festival_toggle        启用节日提醒
+OK   divination_draw        抽支签
+OK   modern_settings        桌宠设置
+OK   quit                   退出
+
+unhandled ids: 1 ['look_screen']
+animation categories in code: ['idle', 'turn', 'move', 'click', 'random']
+anim: prefix dispatch present: True
+AnimationGroups used: True
+
+ClipLibrary.acts()       present
+pool("random")           ABSENT
+pool("events")           ABSENT
+countdown/todo tick      present
+chime tick               present
+festival tick            present
+proactive watcher start  present
+divination draw          present
+goldenSpin               present
+edgeProbe                present

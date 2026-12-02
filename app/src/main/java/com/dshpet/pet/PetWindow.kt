@@ -1,0 +1,327 @@
+package com.dshpet.pet
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.PixelFormat
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.WindowManager
+import android.widget.FrameLayout
+import com.dshpet.core.Catalog
+import com.dshpet.core.ClipLibrary
+import com.dshpet.core.PetConfig
+import kotlin.math.hypot
+
+/**
+ * The floating pet window.
+ *
+ * A `TYPE_APPLICATION_OVERLAY` window sized to the **current clip's visible
+ * rectangle**, not to the whole stage. That keeps the opaque-to-touch surface no
+ * larger than the fish itself, so taps on an app underneath still reach it while
+ * a firework prop can render outside the sprite's own footprint.
+ *
+ * The window is re-laid-out whenever the clip changes (a few times a minute, not
+ * per frame); between changes only `LayoutParams.x/y` move, which is the cheap
+ * native path and what makes dragging feel immediate.
+ */
+class PetWindow(
+    private val ctx: Context,
+    private val library: ClipLibrary,
+    private val config: PetConfig,
+) {
+    private val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val handler = Handler(Looper.getMainLooper())
+
+    val view = PetView(ctx, library)
+    private val root = FrameLayout(ctx)
+
+    var controller: PetController? = null
+
+    private var params: WindowManager.LayoutParams? = null
+    private var attached = false
+
+    /** Last applied window rect (x, y, w, h) in screen px. */
+    private var rect = IntArray(4)
+
+    // touch bookkeeping
+    private var downRawX = 0f
+    private var downRawY = 0f
+    private var downStageX = 0.0
+    private var downStageY = 0.0
+    private var dragging = false
+    private var longPressSent = false
+
+    private val longPress = Runnable {
+        if (!dragging && !longPressSent) {
+            longPressSent = true
+            onLongPress?.invoke()
+        }
+    }
+
+    var onLongPress: (() -> Unit)? = null
+    var onSingleTap: (() -> Unit)? = null
+
+    /**
+     * Port of `pet/golden_spin.py`: a click-driven 360-degree spin in place.
+     * The window does not move; only the rendered frame rotates.
+     */
+    val goldenSpin = GoldenSpin(
+        onAngle = { deg -> view.setSpinRotation(deg) },
+        onFinished = { },
+    )
+
+    /**
+     * Port of `pet/edge_probe.py`: lean + peek off the screen edge when the pet
+     * settles against it. `canvasW` is the BODY width, matching the desktop,
+     * which measures the visible character rect — not the wide prop canvas.
+     */
+    val edgeProbe = EdgeProbe(
+        canvasW = { controller?.bodyWidth() ?: 0.0 },
+        screenW = { screenWidth() },
+        posX = { (controller?.bodyLeft()) ?: 0.0 },
+        setPosX = { bodyLeft ->
+            val c = controller
+            if (c != null) {
+                c.sprite.posX = bodyLeft - Catalog.BODY_BOX[0] * c.sprite.k
+                syncWindowPosition(c)
+            }
+        },
+        onPose = { angle, bodyLeft ->
+            view.setProbeRotation(angle)
+            val c = controller
+            if (c != null) {
+                val targetBodyLeft = bodyLeft.toDouble()
+                c.sprite.posX = targetBodyLeft - Catalog.BODY_BOX[0] * c.sprite.k
+                syncWindowPosition(c)
+            }
+        },
+        onProbeActive = { on -> controller?.probeActive = on },
+        onRestore = { controller?.let { sweepAfterProbe(it) } },
+    )
+
+    private fun screenWidth(): Int = ctx.resources.displayMetrics.widthPixels
+
+    /** Desktop `_settle_pose`: after the probe releases, put the window back. */
+    private fun sweepAfterProbe(c: PetController) {
+        syncWindowPosition(c)
+    }
+
+    private val renderTick = object : Runnable {
+        override fun run() {
+            val c = controller ?: return
+            val now = System.currentTimeMillis()
+            val changed = c.advance(now)
+            if (changed || !firstFrameDrawn) {
+                pushFrame(c)
+            }
+            handler.postDelayed(this, FRAME_INTERVAL_MS)
+        }
+    }
+
+    private var firstFrameDrawn = false
+
+    fun attach(c: PetController) {
+        controller = c
+        rect = c.windowRect()
+        root.removeAllViews()
+        root.addView(view, FrameLayout.LayoutParams(rect[2], rect[3]))
+
+        val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else
+            @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+
+        val lp = WindowManager.LayoutParams(
+            rect[2], rect[3], type, flags, PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = rect[0]
+            y = rect[1]
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        params = lp
+        root.setOnTouchListener { _, ev -> handleTouch(ev) }
+        wm.addView(root, lp)
+        attached = true
+        firstFrameDrawn = false
+        pushFrame(c)
+        handler.post(renderTick)
+    }
+
+    fun detach() {
+        handler.removeCallbacksAndMessages(null)
+        if (attached) {
+            try { wm.removeView(root) } catch (_: Throwable) { }
+            attached = false
+        }
+        controller = null
+    }
+
+    fun isAttached() = attached
+
+    fun windowX(): Int = params?.x ?: 0
+    fun windowY(): Int = params?.y ?: 0
+    fun windowW(): Int = params?.width ?: 0
+    fun windowH(): Int = params?.height ?: 0
+
+    /** Re-creates the window after a scale/size change. */
+    fun rebuild(c: PetController) {
+        detach()
+        attach(c)
+    }
+
+    private fun pushFrame(c: PetController) {
+        val bmp = c.currentBitmap()
+        val newRect = c.windowRect()
+        val resized = newRect[2] != rect[2] || newRect[3] != rect[3]
+        rect = newRect
+        if (resized) applyLayout(c)
+        val pivot = c.pivotInWindow(rect)
+        view.setPivot(pivot[0], pivot[1])
+        view.setFrame(bmp, c.facingLeft(), c.clipId())
+        firstFrameDrawn = bmp != null
+        syncWindowPosition(c)
+    }
+
+    /** Applies a new width/height (clip switched or scale changed). */
+    private fun applyLayout(c: PetController) {
+        val lp = params ?: return
+        lp.width = rect[2]
+        lp.height = rect[3]
+        lp.x = rect[0]
+        lp.y = rect[1]
+        root.layoutParams = FrameLayout.LayoutParams(rect[2], rect[3])
+        if (attached) {
+            try { wm.updateViewLayout(root, lp) } catch (_: Throwable) { }
+        }
+    }
+
+    private fun syncWindowPosition(c: PetController) {
+        val lp = params ?: return
+        val r = c.windowRect()
+        if (r[2] != rect[2] || r[3] != rect[3]) {
+            rect = r
+            applyLayout(c)
+            return
+        }
+        if (r[0] != lp.x || r[1] != lp.y) {
+            lp.x = r[0]
+            lp.y = r[1]
+            rect = r
+            if (attached) {
+                try { wm.updateViewLayout(root, lp) } catch (_: Throwable) { }
+            }
+        }
+    }
+
+    /** Forces the window size after a scale change. */
+    fun applyScale(c: PetController) {
+        rect = c.windowRect()
+        applyLayout(c)
+    }
+
+    /**
+     * Re-applies the current clip's window rect immediately.
+     *
+     * `playOnce` swaps the clip on the spot, and the render tick only re-lays-out
+     * on the next pushed frame. A caller that wants the new rect now (and a
+     * verifiable log line) asks for it explicitly instead of waiting a frame.
+     */
+    fun reapplyCurrentRect() {
+        val c = controller ?: return
+        rect = c.windowRect()
+        applyLayout(c)
+        val pivot = c.pivotInWindow(rect)
+        view.setPivot(pivot[0], pivot[1])
+    }
+
+    // ---------------------------------------------------------------- touch
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun handleTouch(ev: MotionEvent): Boolean {
+        val c = controller ?: return false
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downRawX = ev.rawX
+                downRawY = ev.rawY
+                downStageX = c.sprite.posX
+                downStageY = c.sprite.posY
+                dragging = false
+                longPressSent = false
+                handler.postDelayed(longPress, Catalog.DRAG_THRESHOLD * 100L + 380L)
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = ev.rawX - downRawX
+                val dy = ev.rawY - downRawY
+                if (!dragging && hypot(dx, dy) > Catalog.DRAG_THRESHOLD * dpScale()) {
+                    dragging = true
+                    handler.removeCallbacks(longPress)
+                    edgeProbe.onDragStarted()
+                    c.onDragStart()
+                }
+                if (dragging) {
+                    c.sprite.posX = downStageX + dx
+                    c.sprite.posY = downStageY + dy
+                    c.onDragMove(c.sprite.posX, c.sprite.posY)
+                    syncWindowPosition(c)
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                handler.removeCallbacks(longPress)
+                if (dragging) {
+                    c.onDragEnd()
+                    config.lastX = c.sprite.posX.toInt()
+                    config.lastY = c.sprite.posY.toInt()
+                    val flying = c.sprite.interactionState == com.dshpet.core.Interaction.THROWN
+                    if (!flying) edgeProbe.onRelease(wasDragging = true)
+                } else if (!longPressSent) {
+                    handleTap(c)
+                }
+                dragging = false
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(longPress)
+                if (dragging) c.onDragEnd()
+                dragging = false
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun handleTap(c: PetController) {
+        if (config.clickSound) {
+            (ctx.applicationContext as? com.dshpet.PetApp)?.sounds?.play(
+                "click", config.clickSoundVolume,
+            )
+        }
+        // 边缘探头 reacts to the click before the click animation: a peeking pet
+        // straightens up instead of playing an act.
+        if (edgeProbe.active) {
+            edgeProbe.onClicked()
+            return
+        }
+        if (config.goldenSpinOnClick) goldenSpin.spin()
+        val played = c.onClick()
+        if (played) onSingleTap?.invoke()
+    }
+
+    private fun dpScale(): Float = ctx.resources.displayMetrics.density
+
+    companion object {
+        /** ~60 fps; the frame itself advances at 24 fps inside the controller. */
+        private const val FRAME_INTERVAL_MS = 16L
+    }
+}

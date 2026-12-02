@@ -1,0 +1,26 @@
+
+===== <module>._build_animations (line 198, 6 consts) =====
+  CONST '播放动画'
+  CONST 'play'
+198           0 RESUME                   0
+
+199           2 LOAD_GLOBAL              1 (NULL + add_submenu)
+             14 LOAD_FAST                0 (menu)
+             16 LOAD_CONST               1 ('播放动画')
+             18 LOAD_CONST               2 ('play')
+             20 PRECALL                  3
+             24 CALL                     3
+             34 STORE_FAST               2 (submenu)
+
+200          36 LOAD_GLOBAL              3 (NULL + build_animation_categories)
+             48 LOAD_FAST                2 (submenu)
+             50 LOAD_FAST                1 (pet)
+             52 LOAD_CONST               3 (False)
+             54 LOAD_CONST               4 (True)
+             56 KW_NAMES                 5
+             58 PRECALL                  4
+             62 CALL                     4
+             72 POP_TOP
+
+201          74 LOAD_FAST                2 (submenu)
+             76 RETURN_VALUE

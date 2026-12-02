@@ -1,0 +1,548 @@
+    0 MAKE_CELL                    names
+    2 MAKE_CELL                    acts
+    4 MAKE_CELL                    core
+    6 MAKE_CELL                    idles
+    8 RESUME                       
+   10 LOAD_GLOBAL                  NULL + set
+   22 LOAD_DEREF                   names
+   24 PRECALL                      
+   28 CALL                         
+   38 STORE_DEREF                  names
+   40 LOAD_DEREF                   names
+   42 POP_JUMP_FORWARD_IF_TRUE     to 66
+   44 LOAD_CONST                   None
+   46 LOAD_CONST                   None
+   48 BUILD_LIST                   
+   50 BUILD_LIST                   
+   52 BUILD_LIST                   
+   54 BUILD_LIST                   
+   56 LOAD_CONST                   None
+   58 BUILD_LIST                   
+   60 LOAD_CONST                   ('idle', 'turn', 'idles', 'turns', 'moves', 'clicks', 'drag', 'acts')
+   62 BUILD_CONST_KEY_MAP          
+   64 RETURN_VALUE                 
+   66 BUILD_LIST                   
+   68 STORE_DEREF                  idles
+   70 BUILD_LIST                   
+   72 STORE_FAST                   turns
+   74 BUILD_LIST                   
+   76 STORE_FAST                   moves
+   78 BUILD_LIST                   
+   80 STORE_FAST                   clicks
+   82 LOAD_CONST                   None
+   84 STORE_FAST                   drag
+   86 LOAD_FAST                    folder_files
+   88 POP_JUMP_FORWARD_IF_NONE     to 152
+   90 LOAD_CONST                   <code object <dictcomp> at 0x000001F10A261200, file "pet\catalog.py", line 651>
+   92 MAKE_FUNCTION                
+   94 LOAD_FAST                    folder_files
+   96 LOAD_METHOD                  items
+  118 PRECALL                      
+  122 CALL                         
+  132 GET_ITER                     
+  134 PRECALL                      
+  138 CALL                         
+  148 STORE_FAST                   by_folder
+  150 JUMP_FORWARD                 to 298
+  152 LOAD_FAST                    folder_map
+  154 POP_JUMP_FORWARD_IF_FALSE    to 294
+  156 BUILD_MAP                    
+  158 STORE_FAST                   by_folder
+  160 LOAD_DEREF                   names
+  162 GET_ITER                     
+  164 FOR_ITER                     to 292
+  166 STORE_FAST                   name
+  168 LOAD_FAST                    by_folder
+  170 LOAD_METHOD                  setdefault
+  192 LOAD_FAST                    folder_map
+  194 LOAD_METHOD                  get
+  216 LOAD_FAST                    name
+  218 LOAD_CONST                   ''
+  220 PRECALL                      
+  224 CALL                         
+  234 BUILD_LIST                   
+  236 PRECALL                      
+  240 CALL                         
+  250 LOAD_METHOD                  append
+  272 LOAD_FAST                    name
+  274 PRECALL                      
+  278 CALL                         
+  288 POP_TOP                      
+  290 JUMP_BACKWARD                to 164
+  292 JUMP_FORWARD                 to 298
+  294 BUILD_MAP                    
+  296 STORE_FAST                   by_folder
+  298 LOAD_FAST                    folder_files
+  300 POP_JUMP_FORWARD_IF_NOT_NONE to 308
+  302 LOAD_FAST                    folder_map
+  304 EXTENDED_ARG                 
+  306 POP_JUMP_FORWARD_IF_FALSE    to 946
+  308 LOAD_GLOBAL                  NULL + list
+  320 LOAD_FAST                    by_folder
+  322 LOAD_METHOD                  get
+  344 LOAD_GLOBAL                  DIR_IDLE
+  356 BUILD_LIST                   
+  358 PRECALL                      
+  362 CALL                         
+  372 PRECALL                      
+  376 CALL                         
+  386 STORE_DEREF                  idles
+  388 LOAD_GLOBAL                  NULL + list
+  400 LOAD_FAST                    by_folder
+  402 LOAD_METHOD                  get
+  424 LOAD_GLOBAL                  DIR_TURN
+  436 BUILD_LIST                   
+  438 PRECALL                      
+  442 CALL                         
+  452 PRECALL                      
+  456 CALL                         
+  466 STORE_FAST                   turns
+  468 LOAD_FAST                    by_folder
+  470 LOAD_METHOD                  get
+  492 LOAD_GLOBAL                  DIR_IDLE_TURN
+  504 BUILD_LIST                   
+  506 PRECALL                      
+  510 CALL                         
+  520 STORE_FAST                   legacy_idle_turn
+  522 LOAD_DEREF                   idles
+  524 POP_JUMP_FORWARD_IF_TRUE     to 586
+  526 LOAD_FAST                    legacy_idle_turn
+  528 POP_JUMP_FORWARD_IF_FALSE    to 586
+  530 LOAD_CONST                   <code object <listcomp> at 0x000001F10A255790, file "pet\catalog.py", line 665>
+  532 MAKE_FUNCTION                
+  534 LOAD_FAST                    legacy_idle_turn
+  536 GET_ITER                     
+  538 PRECALL                      
+  542 CALL                         
+  552 STORE_FAST                   idle_candidates
+  554 LOAD_FAST                    idle_candidates
+  556 JUMP_IF_TRUE_OR_POP          to 584
+  558 LOAD_FAST                    legacy_idle_turn
+  560 POP_JUMP_FORWARD_IF_FALSE    to 582
+  562 LOAD_FAST                    legacy_idle_turn
+  564 LOAD_CONST                   None
+  566 LOAD_CONST                   1
+  568 BUILD_SLICE                  
+  570 BINARY_SUBSCR                
+  580 JUMP_FORWARD                 to 584
+  582 BUILD_LIST                   
+  584 STORE_DEREF                  idles
+  586 LOAD_FAST                    turns
+  588 POP_JUMP_FORWARD_IF_TRUE     to 712
+  590 LOAD_FAST                    legacy_idle_turn
+  592 POP_JUMP_FORWARD_IF_FALSE    to 712
+  594 LOAD_CONST                   <code object <listcomp> at 0x000001F10A2558A0, file "pet\catalog.py", line 672>
+  596 MAKE_FUNCTION                
+  598 LOAD_FAST                    legacy_idle_turn
+  600 GET_ITER                     
+  602 PRECALL                      
+  606 CALL                         
+  616 STORE_FAST                   turn_candidates
+  618 LOAD_FAST                    turn_candidates
+  620 STORE_FAST                   turns
+  622 LOAD_FAST                    turns
+  624 POP_JUMP_FORWARD_IF_TRUE     to 712
+  626 LOAD_DEREF                   idles
+  628 POP_JUMP_FORWARD_IF_FALSE    to 712
+  630 LOAD_GLOBAL                  NULL + len
+  642 LOAD_FAST                    legacy_idle_turn
+  644 PRECALL                      
+  648 CALL                         
+  658 LOAD_CONST                   1
+  660 COMPARE_OP                   >
+  666 POP_JUMP_FORWARD_IF_FALSE    to 712
+  668 LOAD_CLOSURE                 idles
+  670 BUILD_TUPLE                  
+  672 LOAD_CONST                   <code object <listcomp> at 0x000001F10A2612F0, file "pet\catalog.py", line 678>
+  674 MAKE_FUNCTION                closure
+  676 LOAD_FAST                    legacy_idle_turn
+  678 GET_ITER                     
+  680 PRECALL                      
+  684 CALL                         
+  694 LOAD_CONST                   None
+  696 LOAD_CONST                   1
+  698 BUILD_SLICE                  
+  700 BINARY_SUBSCR                
+  710 STORE_FAST                   turns
+  712 LOAD_GLOBAL                  NULL + list
+  724 LOAD_FAST                    by_folder
+  726 LOAD_METHOD                  get
+  748 LOAD_GLOBAL                  DIR_MOVE
+  760 BUILD_LIST                   
+  762 PRECALL                      
+  766 CALL                         
+  776 PRECALL                      
+  780 CALL                         
+  790 STORE_FAST                   moves
+  792 LOAD_GLOBAL                  NULL + list
+  804 LOAD_FAST                    by_folder
+  806 LOAD_METHOD                  get
+  828 LOAD_GLOBAL                  DIR_CLICK
+  840 BUILD_LIST                   
+  842 PRECALL                      
+  846 CALL                         
+  856 PRECALL                      
+  860 CALL                         
+  870 STORE_FAST                   clicks
+  872 LOAD_FAST                    by_folder
+  874 LOAD_METHOD                  get
+  896 LOAD_GLOBAL                  DIR_DRAG
+  908 BUILD_LIST                   
+  910 PRECALL                      
+  914 CALL                         
+  924 STORE_FAST                   drag_names
+  926 LOAD_FAST                    drag_names
+  928 POP_JUMP_FORWARD_IF_FALSE    to 946
+  930 LOAD_FAST                    drag_names
+  932 LOAD_CONST                   0
+  934 BINARY_SUBSCR                
+  944 STORE_FAST                   drag
+  946 LOAD_FAST                    manifest
+  948 POP_JUMP_FORWARD_IF_FALSE    to 1344
+  950 LOAD_DEREF                   idles
+  952 POP_JUMP_FORWARD_IF_TRUE     to 1034
+  954 LOAD_GLOBAL                  NULL + _manifest_name
+  966 LOAD_FAST                    manifest
+  968 LOAD_METHOD                  get
+  990 LOAD_CONST                   'idle'
+  992 PRECALL                      
+  996 CALL                         
+ 1006 LOAD_DEREF                   names
+ 1008 PRECALL                      
+ 1012 CALL                         
+ 1022 STORE_FAST                   m
+ 1024 LOAD_FAST                    m
+ 1026 POP_JUMP_FORWARD_IF_FALSE    to 1034
+ 1028 LOAD_FAST                    m
+ 1030 BUILD_LIST                   
+ 1032 STORE_DEREF                  idles
+ 1034 LOAD_FAST                    turns
+ 1036 POP_JUMP_FORWARD_IF_TRUE     to 1118
+ 1038 LOAD_GLOBAL                  NULL + _manifest_name
+ 1050 LOAD_FAST                    manifest
+ 1052 LOAD_METHOD                  get
+ 1074 LOAD_CONST                   'turn'
+ 1076 PRECALL                      
+ 1080 CALL                         
+ 1090 LOAD_DEREF                   names
+ 1092 PRECALL                      
+ 1096 CALL                         
+ 1106 STORE_FAST                   m
+ 1108 LOAD_FAST                    m
+ 1110 POP_JUMP_FORWARD_IF_FALSE    to 1118
+ 1112 LOAD_FAST                    m
+ 1114 BUILD_LIST                   
+ 1116 STORE_FAST                   turns
+ 1118 LOAD_FAST                    moves
+ 1120 POP_JUMP_FORWARD_IF_TRUE     to 1194
+ 1122 LOAD_GLOBAL                  NULL + _manifest_names
+ 1134 LOAD_FAST                    manifest
+ 1136 LOAD_METHOD                  get
+ 1158 LOAD_CONST                   'moves'
+ 1160 BUILD_LIST                   
+ 1162 PRECALL                      
+ 1166 CALL                         
+ 1176 LOAD_DEREF                   names
+ 1178 PRECALL                      
+ 1182 CALL                         
+ 1192 STORE_FAST                   moves
+ 1194 LOAD_FAST                    clicks
+ 1196 POP_JUMP_FORWARD_IF_TRUE     to 1270
+ 1198 LOAD_GLOBAL                  NULL + _manifest_names
+ 1210 LOAD_FAST                    manifest
+ 1212 LOAD_METHOD                  get
+ 1234 LOAD_CONST                   'clicks'
+ 1236 BUILD_LIST                   
+ 1238 PRECALL                      
+ 1242 CALL                         
+ 1252 LOAD_DEREF                   names
+ 1254 PRECALL                      
+ 1258 CALL                         
+ 1268 STORE_FAST                   clicks
+ 1270 LOAD_FAST                    drag
+ 1272 POP_JUMP_FORWARD_IF_NOT_NONE to 1344
+ 1274 LOAD_GLOBAL                  NULL + _manifest_name
+ 1286 LOAD_FAST                    manifest
+ 1288 LOAD_METHOD                  get
+ 1310 LOAD_CONST                   'drag'
+ 1312 PRECALL                      
+ 1316 CALL                         
+ 1326 LOAD_DEREF                   names
+ 1328 PRECALL                      
+ 1332 CALL                         
+ 1342 STORE_FAST                   drag
+ 1344 LOAD_DEREF                   idles
+ 1346 POP_JUMP_FORWARD_IF_TRUE     to 1442
+ 1348 LOAD_GLOBAL                  IDLE
+ 1360 LOAD_DEREF                   names
+ 1362 CONTAINS_OP                  
+ 1364 POP_JUMP_FORWARD_IF_FALSE    to 1380
+ 1366 LOAD_GLOBAL                  IDLE
+ 1378 JUMP_FORWARD                 to 1430
+ 1380 LOAD_GLOBAL                  NULL + next
+ 1392 LOAD_CONST                   <code object <genexpr> at 0x000001F10A211C30, file "pet\catalog.py", line 706>
+ 1394 MAKE_FUNCTION                
+ 1396 LOAD_DEREF                   names
+ 1398 GET_ITER                     
+ 1400 PRECALL                      
+ 1404 CALL                         
+ 1414 LOAD_CONST                   None
+ 1416 PRECALL                      
+ 1420 CALL                         
+ 1430 STORE_FAST                   m
+ 1432 LOAD_FAST                    m
+ 1434 POP_JUMP_FORWARD_IF_FALSE    to 1442
+ 1436 LOAD_FAST                    m
+ 1438 BUILD_LIST                   
+ 1440 STORE_DEREF                  idles
+ 1442 LOAD_FAST                    turns
+ 1444 POP_JUMP_FORWARD_IF_TRUE     to 1540
+ 1446 LOAD_GLOBAL                  TURN
+ 1458 LOAD_DEREF                   names
+ 1460 CONTAINS_OP                  
+ 1462 POP_JUMP_FORWARD_IF_FALSE    to 1478
+ 1464 LOAD_GLOBAL                  TURN
+ 1476 JUMP_FORWARD                 to 1528
+ 1478 LOAD_GLOBAL                  NULL + next
+ 1490 LOAD_CONST                   <code object <genexpr> at 0x000001F10A211D30, file "pet\catalog.py", line 712>
+ 1492 MAKE_FUNCTION                
+ 1494 LOAD_DEREF                   names
+ 1496 GET_ITER                     
+ 1498 PRECALL                      
+ 1502 CALL                         
+ 1512 LOAD_CONST                   None
+ 1514 PRECALL                      
+ 1518 CALL                         
+ 1528 STORE_FAST                   m
+ 1530 LOAD_FAST                    m
+ 1532 POP_JUMP_FORWARD_IF_FALSE    to 1540
+ 1534 LOAD_FAST                    m
+ 1536 BUILD_LIST                   
+ 1538 STORE_FAST                   turns
+ 1540 LOAD_FAST                    drag
+ 1542 POP_JUMP_FORWARD_IF_NOT_NONE to 1628
+ 1544 LOAD_GLOBAL                  DRAG
+ 1556 LOAD_DEREF                   names
+ 1558 CONTAINS_OP                  
+ 1560 POP_JUMP_FORWARD_IF_FALSE    to 1576
+ 1562 LOAD_GLOBAL                  DRAG
+ 1574 JUMP_FORWARD                 to 1626
+ 1576 LOAD_GLOBAL                  NULL + next
+ 1588 LOAD_CONST                   <code object <genexpr> at 0x000001F10A211E30, file "pet\catalog.py", line 718>
+ 1590 MAKE_FUNCTION                
+ 1592 LOAD_DEREF                   names
+ 1594 GET_ITER                     
+ 1596 PRECALL                      
+ 1600 CALL                         
+ 1610 LOAD_CONST                   None
+ 1612 PRECALL                      
+ 1616 CALL                         
+ 1626 STORE_FAST                   drag
+ 1628 LOAD_FAST                    moves
+ 1630 POP_JUMP_FORWARD_IF_TRUE     to 1698
+ 1632 LOAD_CLOSURE                 names
+ 1634 BUILD_TUPLE                  
+ 1636 LOAD_CONST                   <code object <listcomp> at 0x000001F10A3CCE30, file "pet\catalog.py", line 721>
+ 1638 MAKE_FUNCTION                closure
+ 1640 LOAD_GLOBAL                  MOVES
+ 1652 GET_ITER                     
+ 1654 PRECALL                      
+ 1658 CALL                         
+ 1668 STORE_FAST                   moves
+ 1670 LOAD_FAST                    moves
+ 1672 POP_JUMP_FORWARD_IF_TRUE     to 1698
+ 1674 LOAD_CONST                   <code object <listcomp> at 0x000001F10A2613E0, file "pet\catalog.py", line 723>
+ 1676 MAKE_FUNCTION                
+ 1678 LOAD_DEREF                   names
+ 1680 GET_ITER                     
+ 1682 PRECALL                      
+ 1686 CALL                         
+ 1696 STORE_FAST                   moves
+ 1698 LOAD_FAST                    clicks
+ 1700 POP_JUMP_FORWARD_IF_TRUE     to 1768
+ 1702 LOAD_CLOSURE                 names
+ 1704 BUILD_TUPLE                  
+ 1706 LOAD_CONST                   <code object <listcomp> at 0x000001F10A3CCD50, file "pet\catalog.py", line 725>
+ 1708 MAKE_FUNCTION                closure
+ 1710 LOAD_GLOBAL                  CLICKS
+ 1722 GET_ITER                     
+ 1724 PRECALL                      
+ 1728 CALL                         
+ 1738 STORE_FAST                   clicks
+ 1740 LOAD_FAST                    clicks
+ 1742 POP_JUMP_FORWARD_IF_TRUE     to 1768
+ 1744 LOAD_CONST                   <code object <listcomp> at 0x000001F10A2614D0, file "pet\catalog.py", line 727>
+ 1746 MAKE_FUNCTION                
+ 1748 LOAD_DEREF                   names
+ 1750 GET_ITER                     
+ 1752 PRECALL                      
+ 1756 CALL                         
+ 1766 STORE_FAST                   clicks
+ 1768 LOAD_DEREF                   idles
+ 1770 POP_JUMP_FORWARD_IF_TRUE     to 1840
+ 1772 LOAD_GLOBAL                  NULL + next
+ 1784 LOAD_GLOBAL                  NULL + iter
+ 1796 LOAD_DEREF                   names
+ 1798 PRECALL                      
+ 1802 CALL                         
+ 1812 LOAD_CONST                   None
+ 1814 PRECALL                      
+ 1818 CALL                         
+ 1828 STORE_FAST                   first
+ 1830 LOAD_FAST                    first
+ 1832 POP_JUMP_FORWARD_IF_FALSE    to 1840
+ 1834 LOAD_FAST                    first
+ 1836 BUILD_LIST                   
+ 1838 STORE_DEREF                  idles
+ 1840 LOAD_CONST                   <code object <listcomp> at 0x000001F10A3CCF10, file "pet\catalog.py", line 737>
+ 1842 MAKE_FUNCTION                
+ 1844 LOAD_FAST                    moves
+ 1846 GET_ITER                     
+ 1848 PRECALL                      
+ 1852 CALL                         
+ 1862 STORE_FAST                   inplace_moves
+ 1864 LOAD_CONST                   <code object <listcomp> at 0x000001F10A3CC730, file "pet\catalog.py", line 738>
+ 1866 MAKE_FUNCTION                
+ 1868 LOAD_FAST                    moves
+ 1870 GET_ITER                     
+ 1872 PRECALL                      
+ 1876 CALL                         
+ 1886 STORE_FAST                   moves
+ 1888 LOAD_GLOBAL                  NULL + set
+ 1900 LOAD_DEREF                   idles
+ 1902 PRECALL                      
+ 1906 CALL                         
+ 1916 LOAD_GLOBAL                  NULL + set
+ 1928 LOAD_FAST                    turns
+ 1930 PRECALL                      
+ 1934 CALL                         
+ 1944 BINARY_OP                    |
+ 1948 LOAD_GLOBAL                  NULL + set
+ 1960 LOAD_FAST                    moves
+ 1962 PRECALL                      
+ 1966 CALL                         
+ 1976 BINARY_OP                    |
+ 1980 LOAD_GLOBAL                  NULL + set
+ 1992 LOAD_FAST                    clicks
+ 1994 PRECALL                      
+ 1998 CALL                         
+ 2008 BINARY_OP                    |
+ 2012 STORE_DEREF                  core
+ 2014 LOAD_FAST                    drag
+ 2016 POP_JUMP_FORWARD_IF_FALSE    to 2060
+ 2018 LOAD_DEREF                   core
+ 2020 LOAD_METHOD                  add
+ 2042 LOAD_FAST                    drag
+ 2044 PRECALL                      
+ 2048 CALL                         
+ 2058 POP_TOP                      
+ 2060 LOAD_FAST                    folder_files
+ 2062 POP_JUMP_FORWARD_IF_NONE     to 2396
+ 2064 BUILD_LIST                   
+ 2066 STORE_DEREF                  acts
+ 2068 LOAD_GLOBAL                  DIR_IDLE
+ 2080 LOAD_GLOBAL                  DIR_TURN
+ 2092 LOAD_GLOBAL                  DIR_MOVE
+ 2104 LOAD_GLOBAL                  DIR_CLICK
+ 2116 LOAD_GLOBAL                  DIR_DRAG
+ 2128 BUILD_SET                    
+ 2130 STORE_FAST                   known
+ 2132 LOAD_FAST                    by_folder
+ 2134 LOAD_METHOD                  items
+ 2156 PRECALL                      
+ 2160 CALL                         
+ 2170 GET_ITER                     
+ 2172 FOR_ITER                     to 2256
+ 2174 UNPACK_SEQUENCE              
+ 2178 STORE_FAST                   folder
+ 2180 STORE_FAST                   ns
+ 2182 LOAD_FAST                    folder
+ 2184 LOAD_GLOBAL                  DIR_RANDOM
+ 2196 COMPARE_OP                   ==
+ 2202 POP_JUMP_FORWARD_IF_TRUE     to 2212
+ 2204 LOAD_FAST                    folder
+ 2206 LOAD_FAST                    known
+ 2208 CONTAINS_OP                  
+ 2210 POP_JUMP_FORWARD_IF_FALSE    to 2254
+ 2212 LOAD_DEREF                   acts
+ 2214 LOAD_METHOD                  extend
+ 2236 LOAD_FAST                    ns
+ 2238 PRECALL                      
+ 2242 CALL                         
+ 2252 POP_TOP                      
+ 2254 JUMP_BACKWARD                to 2172
+ 2256 LOAD_GLOBAL                  NULL + set
+ 2268 PRECALL                      
+ 2272 CALL                         
+ 2282 STORE_FAST                   seen_acts
+ 2284 BUILD_LIST                   
+ 2286 STORE_FAST                   unique_acts
+ 2288 LOAD_DEREF                   acts
+ 2290 GET_ITER                     
+ 2292 FOR_ITER                     to 2390
+ 2294 STORE_FAST                   n
+ 2296 LOAD_FAST                    n
+ 2298 LOAD_FAST                    seen_acts
+ 2300 CONTAINS_OP                  
+ 2302 POP_JUMP_FORWARD_IF_FALSE    to 2388
+ 2304 LOAD_FAST                    seen_acts
+ 2306 LOAD_METHOD                  add
+ 2328 LOAD_FAST                    n
+ 2330 PRECALL                      
+ 2334 CALL                         
+ 2344 POP_TOP                      
+ 2346 LOAD_FAST                    unique_acts
+ 2348 LOAD_METHOD                  append
+ 2370 LOAD_FAST                    n
+ 2372 PRECALL                      
+ 2376 CALL                         
+ 2386 POP_TOP                      
+ 2388 JUMP_BACKWARD                to 2292
+ 2390 LOAD_FAST                    unique_acts
+ 2392 STORE_DEREF                  acts
+ 2394 JUMP_FORWARD                 to 2424
+ 2396 LOAD_CLOSURE                 core
+ 2398 BUILD_TUPLE                  
+ 2400 LOAD_CONST                   <code object <listcomp> at 0x000001F10A3CD290, file "pet\catalog.py", line 762>
+ 2402 MAKE_FUNCTION                closure
+ 2404 LOAD_DEREF                   names
+ 2406 GET_ITER                     
+ 2408 PRECALL                      
+ 2412 CALL                         
+ 2422 STORE_DEREF                  acts
+ 2424 LOAD_DEREF                   acts
+ 2426 LOAD_METHOD                  extend
+ 2448 LOAD_CLOSURE                 acts
+ 2450 BUILD_TUPLE                  
+ 2452 LOAD_CONST                   <code object <genexpr> at 0x000001F10A3CD1B0, file "pet\catalog.py", line 763>
+ 2454 MAKE_FUNCTION                closure
+ 2456 LOAD_FAST                    inplace_moves
+ 2458 GET_ITER                     
+ 2460 PRECALL                      
+ 2464 CALL                         
+ 2474 PRECALL                      
+ 2478 CALL                         
+ 2488 POP_TOP                      
+ 2490 LOAD_DEREF                   idles
+ 2492 POP_JUMP_FORWARD_IF_FALSE    to 2510
+ 2494 LOAD_DEREF                   idles
+ 2496 LOAD_CONST                   0
+ 2498 BINARY_SUBSCR                
+ 2508 JUMP_FORWARD                 to 2512
+ 2510 LOAD_CONST                   None
+ 2512 LOAD_FAST                    turns
+ 2514 POP_JUMP_FORWARD_IF_FALSE    to 2532
+ 2516 LOAD_FAST                    turns
+ 2518 LOAD_CONST                   0
+ 2520 BINARY_SUBSCR                
+ 2530 JUMP_FORWARD                 to 2534
+ 2532 LOAD_CONST                   None
+ 2534 LOAD_DEREF                   idles
+ 2536 LOAD_FAST                    turns
+ 2538 LOAD_FAST                    moves
+ 2540 LOAD_FAST                    clicks
+ 2542 LOAD_FAST                    drag
+ 2544 LOAD_DEREF                   acts
+ 2546 LOAD_CONST                   ('idle', 'turn', 'idles', 'turns', 'moves', 'clicks', 'drag', 'acts')
+ 2548 BUILD_CONST_KEY_MAP          
+ 2550 RETURN_VALUE                 

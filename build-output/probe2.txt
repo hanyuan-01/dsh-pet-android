@@ -1,0 +1,31 @@
+=== 表演 ===
+  (none)
+
+=== SELF_TALKS ===
+  java\com\dshpet\service\PetService.kt:1141: showBubble(SELF_TALKS.random(), 4200)
+  java\com\dshpet\service\PetService.kt:1331: private val SELF_TALKS = listOf(
+
+=== 动画分组 ===
+  (none)
+
+=== AnimationGroups ===
+  java\com\dshpet\service\PetService.kt:45: import com.dshpet.ui.AnimationGroups
+  java\com\dshpet\service\PetService.kt:478: * 随机动作 additionally splits into name families via [AnimationGroups].
+  java\com\dshpet\service\PetService.kt:489: val groups = if (grouped) AnimationGroups.group(names) else emptyList()
+  java\com\dshpet\ui\AnimationGroups.kt:23: object AnimationGroups {
+
+=== hint ===
+  java\com\dshpet\core\PetConfig.kt:215: /** Bubble a one-line hint on the first interaction of a day (`divination_hint`). */
+  java\com\dshpet\core\PetConfig.kt:220: /** Day whose hint was already shown (`divination.hint_date`). */
+  java\com\dshpet\core\PetConfig.kt:552: private const val K_DIV_HINT = "divination_hint"
+  java\com\dshpet\core\PetConfig.kt:553: private const val K_DIV_HINT_DATE = "divination.hint_date"
+  java\com\dshpet\service\PetService.kt:1014: * 一天只提示一次（桌面 `hint_on_interaction`）：用户一天会点桌宠很多次，每次都
+  java\com\dshpet\tools\Festival.kt:359: /** Number of days until the next festival, for the settings hint. */
+  java\com\dshpet\ui\ChatActivity.kt:79: hint = "和深深说点什么…"
+  java\com\dshpet\ui\UiKit.kt:312: hint: String = "",
+  java\com\dshpet\ui\UiKit.kt:317: this.hint = hint
+
+=== setHint ===
+  java\com\dshpet\ui\ChatActivity.kt:81: setHintTextColor(0x66EAF4FF)
+  java\com\dshpet\ui\UiKit.kt:320: setHintTextColor(color(R.color.text_disabled))
+

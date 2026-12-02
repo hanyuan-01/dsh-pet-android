@@ -1,0 +1,276 @@
+
+===== <module>.group_animation_entries (line 478) =====
+  CONST '把随机动作清单按前缀家族分组。\n\n    返回 ``()`` 表示**不分组**（调用方按原清单平铺）：清单够短、整份清单共用\n    同一个前缀（分组没有收益）、或前缀都凑不满 ``ANIMATION_FAMILY_MIN_MEMBERS``。\n    不返回空家族，也不丢项——每个名字要么落在某个家族，要么落在「更多」，成员\n    顺序与传入清单一致（只是换了一层菜单）。\n\n    家族排序 = 成员数降序（同数保持首次出现顺序），「更多」永远最后。\n    '
+478           0 RESUME                   0
+
+488           2 LOAD_CONST               1 (<code object <listcomp> at 0x00000266E2730C60, file "pet\context_menus\shared.py", line 488>)
+              4 MAKE_FUNCTION            0
+              6 LOAD_FAST                0 (entries)
+              8 GET_ITER
+             10 PRECALL                  0
+             14 CALL                     0
+             24 STORE_FAST               1 (names)
+
+489          26 LOAD_GLOBAL              1 (NULL + len)
+             38 LOAD_FAST                1 (names)
+             40 PRECALL                  1
+             44 CALL                     1
+             54 LOAD_GLOBAL              2 (ANIMATION_GROUP_MIN_ENTRIES)
+             66 COMPARE_OP               0 (<)
+             72 POP_JUMP_FORWARD_IF_FALSE     2 (to 78)
+
+490          74 LOAD_CONST               2 (())
+             76 RETURN_VALUE
+
+491     >>   78 BUILD_MAP                0
+             80 STORE_FAST               2 (keys)
+
+492          82 LOAD_FAST                1 (names)
+             84 GET_ITER
+        >>   86 FOR_ITER                48 (to 184)
+             88 STORE_FAST               3 (name)
+
+493          90 LOAD_GLOBAL              5 (NULL + _dash_family_key)
+            102 LOAD_FAST                3 (name)
+            104 PRECALL                  1
+            108 CALL                     1
+            118 JUMP_IF_TRUE_OR_POP     27 (to 174)
+            120 LOAD_GLOBAL              7 (NULL + _prefix_family_key)
+
+494         132 LOAD_FAST                3 (name)
+            134 LOAD_FAST                1 (names)
+            136 LOAD_GLOBAL              8 (ANIMATION_FAMILY_MIN_MEMBERS)
+            148 LOAD_GLOBAL             10 (ANIMATION_FAMILY_MAX_KEY_LEN)
+
+493         160 PRECALL                  4
+            164 CALL                     4
+        >>  174 LOAD_FAST                2 (keys)
+            176 LOAD_FAST                3 (name)
+            178 STORE_SUBSCR
+            182 JUMP_BACKWARD           49 (to 86)
+
+496     >>  184 BUILD_MAP                0
+            186 STORE_FAST               4 (counts)
+
+497         188 LOAD_FAST                2 (keys)
+            190 LOAD_METHOD              6 (values)
+            212 PRECALL                  0
+            216 CALL                     0
+            226 GET_ITER
+        >>  228 FOR_ITER                32 (to 294)
+            230 STORE_FAST               5 (key)
+
+498         232 LOAD_FAST                5 (key)
+            234 POP_JUMP_FORWARD_IF_NONE    28 (to 292)
+
+499         236 LOAD_FAST                4 (counts)
+            238 LOAD_METHOD              7 (get)
+            260 LOAD_FAST                5 (key)
+            262 LOAD_CONST               4 (0)
+            264 PRECALL                  2
+            268 CALL                     2
+            278 LOAD_CONST               5 (1)
+            280 BINARY_OP                0 (+)
+            284 LOAD_FAST                4 (counts)
+            286 LOAD_FAST                5 (key)
+            288 STORE_SUBSCR
+        >>  292 JUMP_BACKWARD           33 (to 228)
+
+501     >>  294 BUILD_MAP                0
+            296 STORE_FAST               6 (families)
+
+502         298 BUILD_LIST               0
+            300 STORE_FAST               7 (residual)
+
+503         302 LOAD_FAST                1 (names)
+            304 GET_ITER
+        >>  306 FOR_ITER               106 (to 520)
+            308 STORE_FAST               3 (name)
+
+504         310 LOAD_FAST                2 (keys)
+            312 LOAD_FAST                3 (name)
+            314 BINARY_SUBSCR
+            324 STORE_FAST               5 (key)
+
+505         326 LOAD_FAST                5 (key)
+            328 POP_JUMP_FORWARD_IF_NONE    31 (to 392)
+            330 LOAD_FAST                4 (counts)
+            332 LOAD_METHOD              7 (get)
+            354 LOAD_FAST                5 (key)
+            356 LOAD_CONST               4 (0)
+            358 PRECALL                  2
+            362 CALL                     2
+            372 LOAD_GLOBAL              8 (ANIMATION_FAMILY_MIN_MEMBERS)
+            384 COMPARE_OP               0 (<)
+            390 POP_JUMP_FORWARD_IF_FALSE    22 (to 436)
+
+506     >>  392 LOAD_FAST                7 (residual)
+            394 LOAD_METHOD              8 (append)
+            416 LOAD_FAST                3 (name)
+            418 PRECALL                  1
+            422 CALL                     1
+            432 POP_TOP
+
+507         434 JUMP_BACKWARD           65 (to 306)
+
+508     >>  436 LOAD_FAST                6 (families)
+            438 LOAD_METHOD              9 (setdefault)
+            460 LOAD_FAST                5 (key)
+            462 BUILD_LIST               0
+            464 PRECALL                  2
+            468 CALL                     2
+            478 LOAD_METHOD              8 (append)
+            500 LOAD_FAST                3 (name)
+            502 PRECALL                  1
+            506 CALL                     1
+            516 POP_TOP
+            518 JUMP_BACKWARD          107 (to 306)
+
+509     >>  520 LOAD_GLOBAL              1 (NULL + len)
+            532 LOAD_FAST                6 (families)
+            534 PRECALL                  1
+            538 CALL                     1
+            548 LOAD_FAST                7 (residual)
+            550 POP_JUMP_FORWARD_IF_FALSE     2 (to 556)
+            552 LOAD_CONST               5 (1)
+            554 JUMP_FORWARD             1 (to 558)
+        >>  556 LOAD_CONST               4 (0)
+        >>  558 BINARY_OP                0 (+)
+            562 LOAD_CONST               6 (2)
+            564 COMPARE_OP               0 (<)
+            570 POP_JUMP_FORWARD_IF_FALSE     2 (to 576)
+
+511         572 LOAD_CONST               2 (())
+            574 RETURN_VALUE
+
+512     >>  576 LOAD_CONST               7 (<code object <listcomp> at 0x00000266E2730A80, file "pet\context_menus\shared.py", line 512>)
+            578 MAKE_FUNCTION            0
+
+514         580 LOAD_GLOBAL             21 (NULL + sorted)
+            592 LOAD_FAST                6 (families)
+            594 LOAD_METHOD             11 (items)
+            616 PRECALL                  0
+            620 CALL                     0
+            630 LOAD_CONST               8 (<code object <lambda> at 0x00000266E2730990, file "pet\context_menus\shared.py", line 514>)
+            632 MAKE_FUNCTION            0
+            634 KW_NAMES                 9
+            636 PRECALL                  2
+            640 CALL                     2
+
+512         650 GET_ITER
+            652 PRECALL                  0
+            656 CALL                     0
+            666 STORE_FAST               8 (groups)
+
+516         668 LOAD_FAST                7 (residual)
+            670 POP_JUMP_FORWARD_IF_FALSE    41 (to 754)
+
+517         672 LOAD_FAST                8 (groups)
+            674 LOAD_METHOD              8 (append)
+            696 LOAD_GLOBAL             24 (ANIMATION_GROUP_RESIDUAL_LABEL)
+            708 LOAD_GLOBAL             27 (NULL + tuple)
+            720 LOAD_FAST                7 (residual)
+            722 PRECALL                  1
+            726 CALL                     1
+            736 BUILD_TUPLE              2
+            738 PRECALL                  1
+            742 CALL                     1
+            752 POP_TOP
+
+518     >>  754 LOAD_GLOBAL             27 (NULL + tuple)
+            766 LOAD_FAST                8 (groups)
+            768 PRECALL                  1
+            772 CALL                     1
+            782 RETURN_VALUE
+
+Disassembly of <code object <listcomp> at 0x00000266E2730C60, file "pet\context_menus\shared.py", line 488>:
+488           0 RESUME                   0
+              2 BUILD_LIST               0
+              4 LOAD_FAST                0 (.0)
+        >>    6 FOR_ITER                17 (to 42)
+              8 STORE_FAST               1 (name)
+             10 LOAD_GLOBAL              1 (NULL + str)
+             22 LOAD_FAST                1 (name)
+             24 PRECALL                  1
+             28 CALL                     1
+             38 LIST_APPEND              2
+             40 JUMP_BACKWARD           18 (to 6)
+        >>   42 RETURN_VALUE
+
+Disassembly of <code object <listcomp> at 0x00000266E2730A80, file "pet\context_menus\shared.py", line 512>:
+512           0 RESUME                   0
+              2 BUILD_LIST               0
+              4 LOAD_FAST                0 (.0)
+        >>    6 FOR_ITER                22 (to 52)
+
+514           8 UNPACK_SEQUENCE          2
+             12 STORE_FAST               1 (label)
+             14 STORE_FAST               2 (members)
+
+513          16 LOAD_FAST                1 (label)
+             18 LOAD_GLOBAL              1 (NULL + tuple)
+             30 LOAD_FAST                2 (members)
+             32 PRECALL                  1
+             36 CALL                     1
+             46 BUILD_TUPLE              2
+
+512          48 LIST_APPEND              2
+             50 JUMP_BACKWARD           23 (to 6)
+        >>   52 RETURN_VALUE
+
+Disassembly of <code object <lambda> at 0x00000266E2730990, file "pet\context_menus\shared.py", line 514>:
+514           0 RESUME                   0
+              2 LOAD_GLOBAL              1 (NULL + len)
+             14 LOAD_FAST                0 (item)
+             16 LOAD_CONST               1 (1)
+             18 BINARY_SUBSCR
+             28 PRECALL                  1
+             32 CALL                     1
+             42 UNARY_NEGATIVE
+             44 RETURN_VALUE
+
+===== <module>.group_animation_entries.<listcomp> (line 488) =====
+488           0 RESUME                   0
+              2 BUILD_LIST               0
+              4 LOAD_FAST                0 (.0)
+        >>    6 FOR_ITER                17 (to 42)
+              8 STORE_FAST               1 (name)
+             10 LOAD_GLOBAL              1 (NULL + str)
+             22 LOAD_FAST                1 (name)
+             24 PRECALL                  1
+             28 CALL                     1
+             38 LIST_APPEND              2
+             40 JUMP_BACKWARD           18 (to 6)
+        >>   42 RETURN_VALUE
+
+===== <module>.group_animation_entries.<listcomp> (line 512) =====
+512           0 RESUME                   0
+              2 BUILD_LIST               0
+              4 LOAD_FAST                0 (.0)
+        >>    6 FOR_ITER                22 (to 52)
+
+514           8 UNPACK_SEQUENCE          2
+             12 STORE_FAST               1 (label)
+             14 STORE_FAST               2 (members)
+
+513          16 LOAD_FAST                1 (label)
+             18 LOAD_GLOBAL              1 (NULL + tuple)
+             30 LOAD_FAST                2 (members)
+             32 PRECALL                  1
+             36 CALL                     1
+             46 BUILD_TUPLE              2
+
+512          48 LIST_APPEND              2
+             50 JUMP_BACKWARD           23 (to 6)
+        >>   52 RETURN_VALUE
+
+===== <module>.group_animation_entries.<lambda> (line 514) =====
+514           0 RESUME                   0
+              2 LOAD_GLOBAL              1 (NULL + len)
+             14 LOAD_FAST                0 (item)
+             16 LOAD_CONST               1 (1)
+             18 BINARY_SUBSCR
+             28 PRECALL                  1
+             32 CALL                     1
+             42 UNARY_NEGATIVE
+             44 RETURN_VALUE

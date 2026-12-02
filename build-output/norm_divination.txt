@@ -1,0 +1,58 @@
+199           0 RESUME                   0
+
+205           2 LOAD_GLOBAL              1 (NULL + getattr)
+             14 LOAD_FAST                0 (config)
+             16 LOAD_CONST               1 ('get')
+             18 LOAD_CONST               2 (None)
+             20 PRECALL                  3
+             24 CALL                     3
+             34 STORE_FAST               1 (get)
+
+206          36 LOAD_FAST                1 (get)
+             38 POP_JUMP_FORWARD_IF_NOT_NONE    11 (to 62)
+
+207          40 LOAD_FAST                0 (config)
+             42 JUMP_IF_TRUE_OR_POP      1 (to 46)
+             44 BUILD_MAP                0
+        >>   46 STORE_FAST               2 (source)
+
+208          48 LOAD_FAST                2 (source)
+             50 LOAD_ATTR                1 (get)
+             60 STORE_FAST               1 (get)
+
+210     >>   62 LOAD_GLOBAL              5 (NULL + _clean_flag)
+             74 PUSH_NULL
+             76 LOAD_FAST                1 (get)
+             78 LOAD_CONST               3 ('divination_enabled')
+             80 LOAD_CONST               4 (False)
+             82 PRECALL                  2
+             86 CALL                     2
+             96 LOAD_CONST               4 (False)
+             98 PRECALL                  2
+            102 CALL                     2
+
+211         112 LOAD_GLOBAL              5 (NULL + _clean_flag)
+            124 PUSH_NULL
+            126 LOAD_FAST                1 (get)
+            128 LOAD_CONST               5 ('divination_speak')
+            130 LOAD_CONST               4 (False)
+            132 PRECALL                  2
+            136 CALL                     2
+            146 LOAD_CONST               4 (False)
+            148 PRECALL                  2
+            152 CALL                     2
+
+212         162 LOAD_GLOBAL              5 (NULL + _clean_flag)
+            174 PUSH_NULL
+            176 LOAD_FAST                1 (get)
+            178 LOAD_CONST               6 ('divination_hint')
+            180 LOAD_CONST               7 (True)
+            182 PRECALL                  2
+            186 CALL                     2
+            196 LOAD_CONST               7 (True)
+            198 PRECALL                  2
+            202 CALL                     2
+
+209         212 LOAD_CONST               8 (('enabled', 'speak', 'hint'))
+            214 BUILD_CONST_KEY_MAP      3
+            216 RETURN_VALUE

@@ -1,0 +1,363 @@
+package com.dshpet.pet
+
+import android.graphics.RectF
+import com.dshpet.core.BehaviorController
+import com.dshpet.core.Catalog
+import com.dshpet.core.ClipLibrary
+import com.dshpet.core.ClipLibrary.Clip
+import com.dshpet.core.Interaction
+import com.dshpet.core.PetConfig
+import com.dshpet.core.Physics
+import com.dshpet.core.PhysicsRuntime
+import com.dshpet.core.PetState
+import com.dshpet.core.Sprite
+
+/**
+ * Ties the sprite, the behaviour state machine and the drag physics together and
+ * produces the frame that the overlay should display.
+ *
+ * ## Stage coordinates
+ * `sprite.posX/posY` address the origin of the 640x360 **desktop canvas** in
+ * device pixels — the "stage". Each clip is stored cropped to its own alpha
+ * bbox, so the visible rectangle for the current clip is
+ * `stage + (clip.x, clip.y) * k`. Switching clips therefore never moves the
+ * character: the stage stays put and only the window rectangle changes.
+ *
+ * Movement limits follow the desktop exactly — [BehaviorController.bodyReach]
+ * keeps the BODY box on screen while props (fireworks, the whale, snow) are free
+ * to hang off the edge, because they live inside the canvas, not the window.
+ */
+class PetController(
+    private val library: ClipLibrary,
+    private val config: PetConfig,
+) {
+
+    val sprite = Sprite()
+    val physics = PhysicsRuntime()
+
+    private val behavior = BehaviorController(library, RectF(0f, 0f, 1080f, 1920f))
+
+    /** Screen bounds in px (full display). */
+    private var screenW = 1080
+    private var screenH = 1920
+
+    @Volatile var paused = false
+    @Volatile var probeActive = false
+        set(v) {
+            field = v
+            sprite.probeActive = v
+        }
+
+    private var lastFrameMs = 0L
+
+    init {
+        sprite.scale = config.scale.toDouble()
+        applyBounds()
+    }
+
+    // ------------------------------------------------------------ geometry
+
+    fun setScreen(w: Int, h: Int) {
+        screenW = w
+        screenH = h
+        applyBounds()
+    }
+
+    fun setScale(scale: Float) {
+        sprite.scale = scale.toDouble()
+        applyBounds()
+    }
+
+    fun setThrowStrength(name: String) {
+        physics.throwCap = when (Physics.normalizeThrowStrength(name)) {
+            "gentle" -> 2200.0
+            "standard" -> 3400.0
+            "strong" -> 4600.0
+            else -> Physics.MAX_THROW_SPEED
+        }
+    }
+
+    /** canvas px -> device px for the current pet scale. */
+    fun k(): Double = sprite.k
+
+    /** Stage size in device px (the whole 640x360 desktop canvas). */
+    private fun stageW(): Double = Catalog.SRC_W * sprite.k
+    private fun stageH(): Double = Catalog.SRC_H * sprite.k
+
+    private fun applyBounds() {
+        sprite.applyScale(sprite.scale)
+        behavior.bounds = RectF(0f, 0f, screenW.toFloat(), screenH.toFloat())
+        // desktop movement limits are in 640x360 canvas px; rescale to device px
+        val k = sprite.k
+        behavior.margin = Catalog.MOVE_MARGIN * k
+        behavior.minDistance = (Catalog.MOVE_MIN_PX * k).toInt().coerceAtLeast(8)
+        behavior.maxDistance = (Catalog.MOVE_MAX_PX * k).toInt().coerceAtLeast(24)
+        behavior.noMove = config.noMove
+        behavior.animationGapSeconds = config.animationGapSeconds.toDouble()
+        // keep the BODY inside after a resize (desktop clamps the same way)
+        sprite.posX = sprite.posX.coerceIn(stageMinX(), stageMaxX())
+        sprite.posY = sprite.posY.coerceIn(stageMinY(), stageMaxY())
+        behavior.syncAfterResize(sprite)
+    }
+
+    /** Stage-x range that keeps the body box fully on screen. */
+    fun stageMinX(): Double = -Catalog.BODY_BOX[0] * sprite.k
+    fun stageMaxX(): Double = screenW - Catalog.BODY_BOX[2] * sprite.k
+    fun stageMinY(): Double = -Catalog.BODY_BOX[1] * sprite.k
+    fun stageMaxY(): Double = screenH - Catalog.BODY_BOX[3] * sprite.k
+
+    /** Visible body rectangle in screen px. */
+    fun bodyLeft(): Double = sprite.posX + Catalog.BODY_BOX[0] * sprite.k
+    fun bodyRight(): Double = sprite.posX + Catalog.BODY_BOX[2] * sprite.k
+    fun bodyWidth(): Double = (Catalog.BODY_BOX[2] - Catalog.BODY_BOX[0]) * sprite.k
+    fun bodyHeight(): Double = (Catalog.BODY_BOX[3] - Catalog.BODY_BOX[1]) * sprite.k
+    fun bodyCenterY(): Double = sprite.posY + (Catalog.BODY_BOX[1] + Catalog.BODY_BOX[3]) / 2.0 * sprite.k
+
+    /**
+     * Overlay window rect for the CURRENT clip, in screen px: x, y, w, h.
+     * Falls back to the whole stage when the clip is unknown.
+     */
+    fun windowRect(): IntArray {
+        val clip = currentClip()
+        val k = sprite.k
+        if (clip == null) {
+            return intArrayOf(
+                sprite.posX.toInt(), sprite.posY.toInt(),
+                stageW().toInt().coerceAtLeast(1), stageH().toInt().coerceAtLeast(1),
+            )
+        }
+        val x = sprite.posX + clip.x * k
+        val y = sprite.posY + clip.y * k
+        val w = clip.w * k
+        val h = clip.h * k
+        return intArrayOf(x.toInt(), y.toInt(), w.toInt().coerceAtLeast(1), h.toInt().coerceAtLeast(1))
+    }
+
+    /** Rotation / mirror pivot (body centre) in window-local px. */
+    fun pivotInWindow(rect: IntArray): FloatArray {
+        val k = sprite.k
+        val cx = (Catalog.BODY_BOX[0] + Catalog.BODY_BOX[2]) / 2.0 * k
+        val cy = (Catalog.BODY_BOX[1] + Catalog.BODY_BOX[3]) / 2.0 * k
+        return floatArrayOf(
+            (sprite.posX + cx - rect[0]).toFloat(),
+            (sprite.posY + cy - rect[1]).toFloat(),
+        )
+    }
+
+    private fun currentClip(): Clip? {
+        val id = behavior.animOf() ?: return null
+        return library.clip(id)
+    }
+
+    /** Identity of the visible window rectangle, used to detect clip switches. */
+    fun clipId(): String? = behavior.animOf()
+
+    /** Places the pet at a remembered or default position. */
+    fun restorePosition() {
+        val sx = config.lastX
+        val sy = config.lastY
+        if (sx >= 0 && sy >= 0 && sx < 100000 && sy < 100000) {
+            sprite.posX = sx.toDouble().coerceIn(stageMinX(), stageMaxX())
+            sprite.posY = sy.toDouble().coerceIn(stageMinY(), stageMaxY())
+        } else {
+            sprite.posX = (stageMaxX() - Catalog.CORNER_MARGIN * sprite.k).coerceAtLeast(stageMinX())
+            sprite.posY = stageMaxY()
+        }
+    }
+
+    fun savePosition() {
+        config.lastX = sprite.posX.toInt()
+        config.lastY = sprite.posY.toInt()
+    }
+
+    // ------------------------------------------------------------- driving
+
+    fun start(nowMs: Long) {
+        lastFrameMs = nowMs
+        behavior.startIdle(sprite)
+    }
+
+    /** Advances simulation. Returns true when the rendered frame changed. */
+    fun advance(nowMs: Long): Boolean {
+        if (paused) {
+            lastFrameMs = nowMs
+            return false
+        }
+        var dtMs = nowMs - lastFrameMs
+        lastFrameMs = nowMs
+        if (dtMs <= 0L) return false
+        // clamp so a stalled process does not teleport the pet across the screen
+        if (dtMs > 64L) dtMs = 64L
+        val dt = dtMs / 1000.0
+
+        val prevFrame = sprite.frameIndex
+        val prevAnim = behavior.animOf()
+        val prevState = behavior.petState()
+
+        if (sprite.interactionState != Interaction.NORMAL) {
+            stepInteraction(dt)
+        } else {
+            behavior.tick(sprite, dt)
+            stepMoveInterpolation(dt)
+            stepFrame(dtMs.toDouble())
+        }
+        return sprite.frameIndex != prevFrame || behavior.animOf() != prevAnim || behavior.petState() != prevState
+    }
+
+    private fun stepInteraction(dt: Double) {
+        if (sprite.interactionState == Interaction.DRAG) {
+            val p = physics.dragStep(sprite.posX, sprite.posY, dt)
+            // rubber-band slightly past the body limits, exactly like the desktop
+            sprite.posX = p[0].coerceIn(stageMinX() - bodyWidth(), stageMaxX() + bodyWidth())
+            sprite.posY = p[1].coerceIn(stageMinY() - bodyHeight(), stageMaxY() + bodyHeight())
+            stepFrame(dt * 1000.0)
+        } else if (sprite.interactionState == Interaction.THROWN) {
+            val p = physics.flightStep(
+                sprite.posX, sprite.posY, dt,
+                stageMinX(), stageMinY(), stageMaxX(), stageMaxY(),
+            )
+            sprite.posX = p[0]
+            sprite.posY = p[1]
+            sprite.playbackSpeed = Physics.flightAnimSpeed(physics.speed()).toFloat()
+            stepFrame(dt * 1000.0)
+            if (!physics.flying) {
+                sprite.playbackSpeed = 1f
+                onFlightEnded()
+            }
+        }
+    }
+
+    private fun stepMoveInterpolation(dt: Double) {
+        if (behavior.petState() != PetState.MOVE) return
+        val target = behavior.movePosition(sprite)
+        if (target != null) {
+            sprite.posX = target[0]
+            sprite.posY = target[1]
+        }
+    }
+
+    private fun stepFrame(dtMs: Double) {
+        val clip = currentClip() ?: return
+        val speed = sprite.playbackSpeed.toDouble()
+        sprite.frameAccumulator += dtMs * speed
+        val frameMs = Catalog.FRAME_MS.toDouble()
+        if (sprite.frameAccumulator >= frameMs) {
+            val steps = (sprite.frameAccumulator / frameMs).toInt()
+            sprite.frameAccumulator -= steps * frameMs
+            sprite.frameIndex = (sprite.frameIndex + steps) % clip.frameCount.coerceAtLeast(1)
+        }
+    }
+
+    private fun onFlightEnded() {
+        behavior.onLanded(sprite)
+    }
+
+    // ------------------------------------------------------- interactions
+
+    fun onDragStart() {
+        if (sprite.interactionState != Interaction.NORMAL) return
+        physics.startDrag(sprite.posX, sprite.posY, nowSec())
+        sprite.interactionState = Interaction.DRAG
+        behavior.enterDrag(sprite, behavior.stateOf())
+        sprite.frameIndex = 0
+        sprite.frameAccumulator = 0.0
+    }
+
+    fun onDragMove(x: Double, y: Double) {
+        if (sprite.interactionState != Interaction.DRAG) return
+        physics.updateDrag(x, y, nowSec())
+    }
+
+    fun onDragEnd() {
+        if (sprite.interactionState != Interaction.DRAG) return
+        val v = physics.endDrag(nowSec())
+        if (physics.flying && config.dragPhysics) {
+            sprite.interactionState = Interaction.THROWN
+            behavior.enterThrown(sprite)
+            sprite.frameIndex = 0
+            sprite.frameAccumulator = 0.0
+        } else {
+            physics.cancel()
+            sprite.interactionState = Interaction.NORMAL
+            behavior.onDragReleased(sprite)
+            savePosition()
+        }
+    }
+
+    fun onClick(): Boolean {
+        if (sprite.interactionState != Interaction.NORMAL) return false
+        val ok = behavior.onSpriteClicked(sprite)
+        if (ok) {
+            sprite.frameIndex = 0
+            sprite.frameAccumulator = 0.0
+        }
+        return ok
+    }
+
+    /**
+     * Plays a clip by NAME (the desktop's `switch_clip(name)` / `trigger_move(name)`).
+     * Accepts an id too, so callers holding either form work.
+     */
+    fun playOnce(clipId: String) {
+        if (sprite.interactionState != Interaction.NORMAL) return
+        val id = if (library.clip(clipId) != null) clipId
+                 else library.clipByName(clipId)?.id ?: return
+        behavior.playOnce(sprite, id, asActs = true)
+        sprite.frameIndex = 0
+        sprite.frameAccumulator = 0.0
+    }
+
+    /** True while the current clip still has frames left after [frameIndex]. */
+    fun isLastFrame(): Boolean {
+        val clip = currentClip() ?: return true
+        return sprite.frameIndex >= clip.frameCount - 1
+    }
+
+    /**
+     * Scheduler sampling hook for verification.
+     *
+     * Plays a random action through the SAME path the idle timer uses
+     * ([com.dshpet.core.BehaviorController.enterActs]), so what we measure is the
+     * production choice — not a reimplementation of it. Returns the chosen clip
+     * id, or null when the pool is empty.
+     */
+    fun pickRandomActionForTest(): String? {
+        val st = behavior.stateOf()
+        behavior.enterActs(sprite, st)
+        sprite.frameIndex = 0
+        sprite.frameAccumulator = 0.0
+        return behavior.animOf()
+    }
+
+    fun sayLater(ms: Long) = ms
+
+    /** Convenience for bubble anchoring: the head area of the sprite. */
+    fun headAnchorX(): Int {
+        val k = sprite.k
+        val headL = sprite.posX + Catalog.HEAD_BOX[0] * k
+        val headR = sprite.posX + Catalog.HEAD_BOX[2] * k
+        return (headL + (headR - headL) / 2).toInt()
+    }
+
+    fun headAnchorY(): Int = (sprite.posY + Catalog.HEAD_BOX[1] * sprite.k).toInt()
+
+    // ------------------------------------------------------------ reading
+
+    fun currentClipId(): String? = behavior.animOf()
+    fun state(): PetState = behavior.petState()
+    fun facingLeft(): Boolean = sprite.facing == "left"
+    fun isMirroring(): Boolean = sprite.facing == "left"
+
+    fun currentBitmap(): android.graphics.Bitmap? {
+        val id = behavior.animOf() ?: return null
+        return library.frame(id, sprite.frameIndex)
+    }
+
+    fun prefetch() {
+        val clip = currentClip() ?: return
+        val next = (sprite.frameIndex + 1) % clip.frameCount.coerceAtLeast(1)
+        library.prefetch(clip.id, next)
+    }
+
+    private fun nowSec(): Double = System.nanoTime() / 1_000_000_000.0
+}

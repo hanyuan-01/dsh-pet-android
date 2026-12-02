@@ -1,0 +1,112 @@
+  0 menu action: 
+  1 PetService
+  2 null cannot be cast to non-null type com.dshpet.PetApp
+  3 chat
+  4 look_screen
+  5 screen_capture
+  6 ojingjing
+  7 ���� 深深：肥鱼图鉴 · 深海小宠物\n陪伴、卖萌、会跑会跳，还会帮你截图认字～
+  8 animations_hub
+  9 controller
+ 10 表演一个！
+ 11 暂时没有其他动画～
+ 12 character
+ 13 目前只有一只「深深」～
+ 14 playback_speed
+ 15 播放速度 
+ 16 ×
+ 17 size
+ 18 大小 
+ 19 %
+ 20 music_pause
+ 21 没有正在播放的音乐，或者还没给通知权限～
+ 22 继续播放 ▶ 
+ 23 已暂停 ⏸ 
+ 24 music_next
+ 25 下一首 ⏭
+ 26 music_prev
+ 27 上一首 ⏮
+ 28 music_quit
+ 29 已退出音乐模式
+ 30 music_lyric_align
+ 31 歌词气泡已开启
+ 32 歌词气泡已关闭
+ 33 打开音乐 App…
+ 34 没有安装对应的音乐 App，已打开商店。
+ 35 drag_physics
+ 36 拖拽物理：开
+ 37 拖拽物理：关
+ 38 no_move
+ 39 禁止走动：开
+ 40 禁止走动：关
+ 41 on_top
+ 42 悬浮窗本来就是最上层的哦～
+ 43 autostart
+ 44 开机自启：开
+ 45 开机自启：关
+ 46 return_corner
+ 47 回到角落啦
+ 48 hide_pet
+ 49 window
+ 50 深深先躲起来啦，点通知可恢复
+ 51 spawn_pet
+ 52 clear_spawned_pets
+ 53 把到处跑的深深都收回来啦
+ 54 agent_cost
+ 55 显示本轮消费：开
+ 56 显示本轮消费：关
+ 57 golden_spin
+ 58 黄金回旋！
+ 59 edge_probe
+ 60 disabled
+ 61 边缘探头：开
+ 62 边缘探头：关
+ 63 quick_launch
+ 64 quickLaunch
+ 65 balance
+ 66 https://platform.deepseek.com/billing
+ 67 harness
+ 68 https://github.com/deepseek-ai
+ 69 deepseek_web
+ 70 https://chat.deepseek.com
+ 71 check_update
+ 72 当前版本 1.0.0，已是最新
+ 73 github_project
+ 74 https://github.com/
+ 75 network_info
+ 76 connectivity
+ 77 null cannot be cast to non-null type android.net.ConnectivityManager
+ 78 无网络
+ 79 网络：
+ 80 agent_link
+ 81 智能体联动：正在跳转 DeepSeek 网页，和深深说说话吧～
+ 82 proactive_screen
+ 83 主动看屏幕：开
+ 84 主动看屏幕：关
+ 85 todo_panel
+ 86 quiet_mode
+ 87 安静模式：开（少打扰）
+ 88 安静模式：关
+ 89 memory_trim
+ 90 记忆整理完成，深深又清爽了～
+ 91 weather
+ 92 查天气中…
+ 93 weather_cities
+ 94 在「设置 → 天气」里改城市（当前：
+ 95 ）
+ 96 voice_chime_now
+ 97 voice_chime_toggle
+ 98 语音报时：启用
+ 99 语音报时：关闭
+100 festival_now
+101 voice
+102 festival_toggle
+103 节日提醒：启用
+104 节日提醒：关闭
+105 divination_draw
+106 quark_download
+107 https://pan.quark.cn/s/68fc681ae486
+108 打开夸克网盘下载页～
+109 modern_settings
+110 quit
+111 unhandled menu id 

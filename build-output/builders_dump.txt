@@ -1,0 +1,119 @@
+﻿======================================================================
+_build_voice_chime_now
+_build_voice_chime_now(menu, pet)
+    S=['������ʱ', 'chat']
+    G=['add_action', 'on_voice_chime_now']
+  _flag_toggle_spec(key, on_label, off_label, icon, callback)
+    S=['�������ز˵���Ĺ�Լ�����������õ�ǰֵ��ת��ǩ������ػص���\n\n    �����ʱ������������ѿ��ش�ǰ����ͬ��������ѡ������� �� ѡ��ǩ ��\n    add_action���ճ�һ������ǩ��ת��ͼ�ꡢ�ص��� close_on_trigger �������\n    ���䡣ע�� `enabled` ֻӰ��չʾ��ǩ����Ӱ��ص������ԣ�����������\n    `MenuActionSpec.available` �� `_callback_available` �ж�����\n    ']
+    _build(menu, pet)
+      S=['cfg']
+      G=['getattr', 'bool', 'get', 'add_action']
+  _network_info_enabled(pet)
+    S=['��������Ϣ����ڵ�����ʱ����̬�������￪�Ųſ��ã�Ĭ�Ͽ�����\n\n    **ֻӰ�� enabled����Ӱ�� available**���ص����ʱ��ڱ������λ�á���Ⱦ��\n    "�ҵ� + ˵��"��CONTEXT.md �� Runtime Disabled�������ѽڵ�Ӳ˵�������˵����\n    ����ֻ����"����������"����������ǻص�ȱʧ����������壩��\n    ']
+    G=['network_info_menu_enabled']
+  _build_festival_now(menu, pet)
+    S=['���ս���', 'todo']
+    G=['add_action', 'on_festival_now']
+  _build_divination_draw(menu, pet)
+    S
+======================================================================
+_flag_toggle_spec
+_flag_toggle_spec(key, on_label, off_label, icon, callback)
+    S=['�������ز˵���Ĺ�Լ�����������õ�ǰֵ��ת��ǩ������ػص���\n\n    �����ʱ������������ѿ��ش�ǰ����ͬ��������ѡ������� �� ѡ��ǩ ��\n    add_action���ճ�һ������ǩ��ת��ͼ�ꡢ�ص��� close_on_trigger �������\n    ���䡣ע�� `enabled` ֻӰ��չʾ��ǩ����Ӱ��ص������ԣ�����������\n    `MenuActionSpec.available` �� `_callback_available` �ж�����\n    ']
+    _build(menu, pet)
+      S=['cfg']
+      G=['getattr', 'bool', 'get', 'add_action']
+  _network_info_enabled(pet)
+    S=['��������Ϣ����ڵ�����ʱ����̬�������￪�Ųſ��ã�Ĭ�Ͽ�����\n\n    **ֻӰ�� enabled����Ӱ�� available**���ص����ʱ��ڱ������λ�á���Ⱦ��\n    "�ҵ� + ˵��"��CONTEXT.md �� Runtime Disabled�������ѽڵ�Ӳ˵�������˵����\n    ����ֻ����"����������"����������ǻص�ȱʧ����������壩��\n    ']
+    G=['network_info_menu_enabled']
+  _build_festival_now(menu, pet)
+    S=['���ս���', 'todo']
+    G=['add_action', 'on_festival_now']
+  _build_divination_draw(menu, pet)
+    S=['����֧ǩ����ÿ��һ֧���㿪�����������ٵ���ʾͬһ֧����', '��֧ǩ', 'todo']
+    G=['add_action', 'on_divination_draw']
+  _build_ch
+======================================================================
+_build_voice_chime_toggle
+  not found
+======================================================================
+_build_festival_toggle
+  not found
+======================================================================
+_build_festival_now
+_build_festival_now(menu, pet)
+    S=['���ս���', 'todo']
+    G=['add_action', 'on_festival_now']
+  _build_divination_draw(menu, pet)
+    S=['����֧ǩ����ÿ��һ֧���㿪�����������ٵ���ʾͬһ֧����', '��֧ǩ', 'todo']
+    G=['add_action', 'on_divination_draw']
+  _build_check_update(menu, pet)
+    S=['������', 'update']
+    G=['add_action']
+    <lambda>()
+      G=['on_check_update']
+  _build_github(menu, _pet)
+    S=['GitHub ��Ŀҳ', 'web']
+    G=['add_action']
+    <lambda>()
+      G=['QDesktopServices', 'openUrl', 'QUrl', 'REPO_URL']
+  _build_quark(menu, _pet)
+    S=['�����������', 'download']
+    G=['add_action']
+    <lambda>()
+      G=['QDesktopServices', 'openUrl', 'QUrl', 'QUARK_PAN_URL']
+  MenuActionRegistry()
+    S=['MenuActionRegistry', 'Resolve capability-aware action IDs and render a resolved menu tree.', 'return', 'None', 'frozenset[str]', 'action_id', 'str', 'QIcon', 'menu', 'QMenu']
+    G=['__name__', '__module__', '__q
+======================================================================
+_build_divination_draw
+_build_divination_draw(menu, pet)
+    S=['����֧ǩ����ÿ��һ֧���㿪�����������ٵ���ʾͬһ֧����', '��֧ǩ', 'todo']
+    G=['add_action', 'on_divination_draw']
+  _build_check_update(menu, pet)
+    S=['������', 'update']
+    G=['add_action']
+    <lambda>()
+      G=['on_check_update']
+  _build_github(menu, _pet)
+    S=['GitHub ��Ŀҳ', 'web']
+    G=['add_action']
+    <lambda>()
+      G=['QDesktopServices', 'openUrl', 'QUrl', 'REPO_URL']
+  _build_quark(menu, _pet)
+    S=['�����������', 'download']
+    G=['add_action']
+    <lambda>()
+      G=['QDesktopServices', 'openUrl', 'QUrl', 'QUARK_PAN_URL']
+  MenuActionRegistry()
+    S=['MenuActionRegistry', 'Resolve capability-aware action IDs and render a resolved menu tree.', 'return', 'None', 'frozenset[str]', 'action_id', 'str', 'QIcon', 'menu', 'QMenu']
+    G=['__name__', '__module__', '__qualname__', '__doc__', '__init__', 'property', 'ids', 'available_ids', 'enabled_ids', 'disabled_
+======================================================================
+_build_quark
+_build_quark(menu, _pet)
+    S=['�����������', 'download']
+    G=['add_action']
+    <lambda>()
+      G=['QDesktopServices', 'openUrl', 'QUrl', 'QUARK_PAN_URL']
+  MenuActionRegistry()
+    S=['MenuActionRegistry', 'Resolve capability-aware action IDs and render a resolved menu tree.', 'return', 'None', 'frozenset[str]', 'action_id', 'str', 'QIcon', 'menu', 'QMenu']
+    G=['__name__', '__module__', '__qualname__', '__doc__', '__init__', 'property', 'ids', 'available_ids', 'enabled_ids', 'disabled_reason', 'default_icon', 'label', 'icon', 'populate']
+    __init__(self)
+      S=['ojingjing', '�ʵ��������������ͣ��', 'chat', 'on_open_chat', 'look_screen', 'on_look_screen', 'screen_capture', 'on_screen_capture', 'animations_hub', 'character', 'playback_speed', 'size', 'drag_physics', 'no_move', 'on_top', 'autostart', 'return_corner', 'hide_pet', 'spawn_pet', 'on_spawn_pet', 'clear_spawned_pets', 'on_clear_spa
+======================================================================
+_build_github
+_build_github(menu, _pet)
+    S=['GitHub ��Ŀҳ', 'web']
+    G=['add_action']
+    <lambda>()
+      G=['QDesktopServices', 'openUrl', 'QUrl', 'REPO_URL']
+  _build_quark(menu, _pet)
+    S=['�����������', 'download']
+    G=['add_action']
+    <lambda>()
+      G=['QDesktopServices', 'openUrl', 'QUrl', 'QUARK_PAN_URL']
+  MenuActionRegistry()
+    S=['MenuActionRegistry', 'Resolve capability-aware action IDs and render a resolved menu tree.', 'return', 'None', 'frozenset[str]', 'action_id', 'str', 'QIcon', 'menu', 'QMenu']
+    G=['__name__', '__module__', '__qualname__', '__doc__', '__init__', 'property', 'ids', 'available_ids', 'enabled_ids', 'disabled_reason', 'default_icon', 'label', 'icon', 'populate']
+    __init__(self)
+      S=['ojingjing', '�ʵ��������������ͣ��', 'chat', 'on_open_chat', 'look_screen', 'on_look_screen', 'screen_capture', 'on_screen_capture', 'animations_hub', 'character', 'playback_speed',

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switch track. Height is fixed because Android 10's default track is thin and
+     low-contrast on a warm background; tinted from the token palette instead. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/switch_track_on" />
+            <corners android:radius="999dp" />
+            <size android:height="26dp" android:width="46dp" />
+            <stroke android:width="1dp" android:color="@color/switch_track_on" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/switch_track_off" />
+            <corners android:radius="999dp" />
+            <size android:height="26dp" android:width="46dp" />
+            <stroke android:width="1dp" android:color="@color/border" />
+        </shape>
+    </item>
+</selector>
