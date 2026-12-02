@@ -285,6 +285,15 @@ class PetService : Service() {
         controller.setThrowStrength(app.config.throwStrength)
         controller.setScreen(screenW(), screenH())
         window.applyScale(controller)
+        // Spawned pets are separate controllers holding the config values they were
+        // born with, so a settings change has to be pushed into them as well —
+        // otherwise 禁止走动 and 尺寸 silently apply to the main pet only.
+        for (s in spawned) {
+            s.controller.setScale(app.config.scale)
+            s.controller.setThrowStrength(app.config.throwStrength)
+            s.controller.setScreen(screenW(), screenH())
+            s.window.applyScale(s.controller)
+        }
         if (!window.isAttached()) { window.attach(controller); startTick() }
     }
 
@@ -579,7 +588,10 @@ class PetService : Service() {
         // lifetime of the service
         collisionBodies.keys.retainAll(live)
 
-        if (bodies.size < 2 && !collision.hasStaticMembers) return
+        // Always tick, even with a single body and no island. The world's moved set
+        // is read every frame by the draw pass, so a stale set would keep repainting
+        // pets from a shove that happened before the other pet despawned. A tick with
+        // one body does no solver work anyway.
         collision.tick(bodies, PET_TICK_MS / 1000.0)
     }
 
@@ -595,6 +607,14 @@ class PetService : Service() {
      */
     private fun onCollisionEvent(event: CollisionEvent) {
         val cfg = app.config
+        // Log the hit regardless of the sound setting: the sound is one consumer of
+        // this event, and silencing it must not also silence the diagnostic trail.
+        Log.i(
+            "PetService",
+            "collision ${event.a} x ${event.b} j=${"%.1f".format(event.j)} " +
+                "n=(${"%.2f".format(event.nx)},${"%.2f".format(event.ny)}) " +
+                "contact=(${"%.0f".format(event.contactX)},${"%.0f".format(event.contactY)})",
+        )
         if (!cfg.collisionSoundEnabled) return
         val now = System.currentTimeMillis()
         if (now - lastCollisionSoundAt < COLLISION_SOUND_GAP_MS) return

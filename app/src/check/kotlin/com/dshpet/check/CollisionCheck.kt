@@ -491,6 +491,28 @@ fun main() {
         }
     }
 
+    // ---------------- W10: the skipped tick must not leave a stale moved set
+    run {
+        now = 1000.0
+        val world = newWorld()
+        val a = MutableBody("a", 0.0)
+        val b = MutableBody("b", 0.0, top = 10.0)
+        world.tick(listOf(a, b), 0.016)
+        checks++
+        if (world.lastMovedIds.isEmpty()) {
+            failures++
+            println("FAIL W10: the overlapping tick should have moved something")
+        }
+        // now let them stand still: the world skips, and the moved set must clear,
+        // or the draw pass repaints these pets forever
+        world.tick(listOf(a, b), 0.016)
+        checks++
+        if (world.lastMovedIds.isNotEmpty()) {
+            failures++
+            println("FAIL W10: skipped tick kept a stale moved set ${world.lastMovedIds}")
+        }
+    }
+
     println(if (failures == 0) "OK: $checks checks passed" else "FAILED: $failures of $checks")
     if (failures != 0) kotlin.system.exitProcess(1)
 }

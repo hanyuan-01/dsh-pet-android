@@ -244,6 +244,11 @@ class SpriteCollisionWorld(
             positionOnlyAt.isEmpty() && supportStreak.isEmpty()
         ) {
             // 静止豁免：全静止且无待办状态 → 整 tick 跳过
+            //
+            // The moved set has to be cleared here: the caller reads it every
+            // frame, so a stale set would make the pets from some earlier shove
+            // redraw forever.
+            lastMovedIds = emptySet()
             return emptyList()
         }
         tickCount += 1
