@@ -163,9 +163,67 @@ D:\dsh-pet\_toolchain\gradle\gradle-8.9\bin\gradle.bat --no-daemon :app:assemble
 | 提交历史中的 PEM 私钥 | 无 |
 | 提交历史中的明文口令（原字面量已从本文档移除） | **有**——基线提交 `bf5d605e` 内 `app/build.gradle.kts` 与 `TASK_STATE.md` 各一处，**本次已修复但仍在历史中**，见下方待办 |
 
-### 安全待办（未完成，需人工决定）
+### 安全待办（需人工决定）
 
-- [ ] **基线提交 `bf5d605e` 的历史中仍含明文口令**。本次按要求「不做 amend / reset / rebase / 强制推送」，因此只修复了工作区，历史未改写。该仓库是 Private 且只有 1 个提交，若决定清除，需要重写这唯一一个提交并强制推送（会改变提交哈希）。**在决定之前，该口令应视为已泄露，不要复用到任何其他地方。**
+- [x] ~~基线提交 `bf5d605e` 的历史中仍含明文口令~~ —— **已通过轮换使其失效**（见下节）。历史里那串字符串仍然存在，但已无法解开当前密钥库；是否重写历史属于洁癖问题，不再是风险问题。
 - [ ] **签名密钥离线双备份尚未执行**。`keystore/dshpet.jks` 与 `keystore/keystore.properties` 目前只存在于本机单一位置，一旦磁盘损坏将永久失去升级签名能力。建议：一份离线介质（U 盘/移动硬盘）+ 一份异地/离线加密存档，两份都需包含 `.jks` 与 `keystore.properties`，并记录 alias `dshpet`。**不要删除或覆盖原始 `.jks`。**
-- [ ] **GitHub Token 权限偏大**：当前为 classic token，scope `repo, user, workflow`。`workflow` 与 `user` 对本仓库并非必需。建议改为 Fine-grained token 并仅授予该仓库的 `Contents: Read and write`，或至少去掉 `workflow`。令牌无过期头（不过期），泄露即长期有效。
+- [ ] **GitHub Token 权限偏大**：当前为 classic token，scope `repo, user, workflow`。`workflow` 与 `user` 对本仓库并非必需。建议改为 Fine-grained token 并仅授予该仓库的 `Contents: Read and write`，或至少去掉 `workflow`。令牌无过期头（不过期），泄露即长期有效。注：Fine-grained token **无法通过 API 创建**，只能在网页手动建。
 - [ ] **真机测试未做**：全部验证仅在模拟器 emulator-5554（API 29）完成。
+
+## 十、口令轮换记录（2026-12-02）
+
+### 做了什么
+
+| 项目 | 结果 |
+|---|---|
+| 新口令 | 35 位，字母+数字，`secrets.SystemRandom` 生成，未打印 |
+| 轮换方式 | 副本导出（`keytool -importkeystore` + `-deststorepass`），**原库只被读取，未被就地修改** |
+| 原库完整性 | 操作前后 SHA-256 均为 `0BB4A5A0…570B`，未变 |
+| 证书指纹对比 | 原库 `6E:13:02:2C:55:B9:…:65:D5` / 新库 **完全相同** |
+| 证书字段对比 | DN、Owner、Issuer、有效期（2026-11-29 → 2056-11-21）、算法（SHA256withRSA / 2048-bit RSA）逐项一致 |
+| Release 签名验证 | `apksigner verify` exit=0，`Verified using v2 scheme: true`，签名者证书 SHA-256 `6e13022c…865d5` |
+| 升级兼容性 | 与已发布 1.0.0 包签名证明**同一张证书**，覆盖升级不受影响 |
+
+### 一个必须知道的 PKCS12 限制
+
+keytool 明确警告：
+
+```
+Different store and key passwords not supported for PKCS12 KeyStores.
+Ignoring user-specified -destkeypass value.
+```
+
+尽管扩展名是 `.jks`，该密钥库实际是 **PKCS12** 格式，store 口令与 key 口令**必须相同**。当前两者都设为同一个新口令。
+
+### 保留的备份（均在 `keystore/backup/`，已被忽略）
+
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `dshpet-ORIGINAL-20261202-213306.jks` | 2,696 B | `0BB4A5A08EFF1BFEF636AD551BED5EC7F7C3FD714D0ED7C05BE1832E7E60570B` |
+| `keystore-OLD-20261202-213306.properties` | 282 B | `28023A854ADABE031FFA3C062275FD3B936872819C5C9A2BA20EA595E18509D8` |
+
+当前使用的库：`F9B50EA0D3D4A3381E47AE79AEE4E3EC965432260848DD654A9F31F16832161C`（口令不同故哈希不同于原库，但**证书相同**）。
+
+### 顺带修掉一个忽略规则漏洞
+
+原 `.gitignore` 写的是 `keystore/*.jks`。`*` **只匹配直接子文件**，因此 `keystore/backup/` 下的备份根本没有被忽略——其中既有私钥副本，也有含明文旧口令的配置。若执行 `git add -A`，两者会被一并提交。
+
+已改为 `keystore/**`（并放行 `keystore/README.md`）。验证：`git add -n keystore/` 现在只会新增 `README.md`。
+
+这类"忽略规则写窄了"的漏洞不会报错，只会静默放行，是比口令本身更危险的一类问题。
+
+## 十一、Release 包体积问题（未解决，下一阶段处理）
+
+当前 `:app:assembleRelease` 产出 **393.5 MB**，而历史发布包 `DSH-Pet-android-v1.0.0-release.apk` 只有 **75.8 MB**。原因已查清：
+
+| 项目 | 1.0.0 发布包 | 当前构建 |
+|---|---|---|
+| 动画目录结构 | `assets/pet/<clip>/f_*.webp` | `assets/anim/<category>/<clip>/f_*.webp` |
+| 动画动作数 | 11 | **106** |
+| 动画文件数 | 2,652 | **25,423** |
+| 动画体积 | 约 45 MB | **347.4 MB** |
+| 打包方式 | — | webp 以 `method=0`（stored）存放，未压缩 |
+
+1.0.0 是早期仅含 11 段动画的版本；当前已扩到 106 段（桌面 4.4.0 的完整动作集），体积增长是**内容真实增长**，不是打包缺陷。
+
+不是故障，但 393 MB 对手机安装不友好，后续可考虑：按需分包、降低帧分辨率、或改用视频/图集格式。**本阶段不动资源**（按要求冻结动画资源）。
