@@ -96,7 +96,11 @@ class ChatEngine(ctx: Context) {
     }
 
     private fun buildSystemPrompt(): String {
-        val base = config.chatSystemPrompt
+        val base = com.dshpet.core.PersonaProfiles.renderSystemPrompt(
+            template = config.chatSystemPrompt,
+            profile = config.characterProfile,
+            configuredName = config.characterDisplayName,
+        )
         val mem = store.memory()
         if (mem.isEmpty()) return base
         return base + "\n\n你还记得这些事：\n" + mem.joinToString("\n") { "- $it" }

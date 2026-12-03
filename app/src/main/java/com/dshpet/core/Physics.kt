@@ -17,6 +17,18 @@ object Physics {
     const val SPRING_K = 200.0
     const val SPRING_C = 30.0
 
+    /**
+     * Drag-follow spring, from `PetSprite.__init__` in `pet/pet_sprite.py`
+     * (`drag_spring_k = 300.0`, `drag_spring_c = 24.0`).
+     *
+     * Deliberately stiffer than [SPRING_K]/[SPRING_C]: the drag spring has to
+     * track the finger, while the general spring is used for settling moves. The
+     * port was using 200/30 for dragging too, which is visibly laggy — at 60 Hz a
+     * 200/30 spring needs ~120 ms to close a 40 px gap.
+     */
+    const val DRAG_SPRING_K = 300.0
+    const val DRAG_SPRING_C = 24.0
+
     const val TRAIL_KEEP_SEC = 0.15
     const val RELEASE_WINDOW_SEC = 0.12
     const val RELEASE_STALE_SEC = 0.15
@@ -29,7 +41,26 @@ object Physics {
     const val ACCEL_REF = 8000.0
     const val ACCEL_GAIN_MAX = 0.6
 
-    val THROW_STRENGTH_CAPS = listOf("gentle", "standard", "strong", "crazy")
+    /**
+     * `pet.physics.THROW_STRENGTH_CAPS`, read out of the module's
+     * `BUILD_CONST_KEY_MAP` (keys `('gentle','standard','strong','crazy')`,
+     * values `3600.0 / 4800.0 / 7200.0 / 9000.0`).
+     *
+     * These are the caps handed to `estimate_release_velocity`; note they are NOT
+     * [MAX_THROW_SPEED] (6000) — `standard` is lower and `strong`/`crazy` are
+     * higher. The previous Android port used 2200/3400/4600/6000, which made
+     * every strength weaker than the desktop and the two strongest identical.
+     */
+    val THROW_STRENGTH_CAPS = linkedMapOf(
+        "gentle" to 3600.0,
+        "standard" to 4800.0,
+        "strong" to 7200.0,
+        "crazy" to 9000.0,
+    )
+
+    /** Desktop `throw_speed_cap(strength)`: normalise, then index the map. */
+    fun throwSpeedCap(strength: String?): Double =
+        THROW_STRENGTH_CAPS[normalizeThrowStrength(strength)] ?: THROW_STRENGTH_CAPS.getValue("standard")
 
     const val SLINGSHOT_MIN_DISTANCE = 24.0
     const val SLINGSHOT_MAX_DISTANCE = 160.0
@@ -46,7 +77,7 @@ object Physics {
 
     fun normalizeThrowStrength(value: String?): String {
         val s = (value ?: "").trim().lowercase()
-        return if (s in THROW_STRENGTH_CAPS) s else "standard"
+        return if (THROW_STRENGTH_CAPS.containsKey(s)) s else "standard"
     }
 
     /** Soft ceiling: cap*(1-e^(-s/cap)). Keeps fast throws distinguishable. */

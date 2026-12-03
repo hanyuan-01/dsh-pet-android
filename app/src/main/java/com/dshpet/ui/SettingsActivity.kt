@@ -1,6 +1,9 @@
 package com.dshpet.ui
 
 import android.os.Bundle
+import android.text.Editable
+import android.text.InputFilter
+import android.text.TextWatcher
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -8,10 +11,12 @@ import androidx.appcompat.app.AppCompatActivity
 import com.dshpet.PetApp
 import com.dshpet.core.Catalog
 import com.dshpet.core.PetConfig
+import com.dshpet.core.PersonaProfiles
 import com.dshpet.service.PetService
 import com.dshpet.tools.Festival
 import com.dshpet.voice.VoiceChime
 import java.time.LocalDateTime
+import kotlin.math.roundToInt
 
 /**
  * Settings screen, rebuilt on [UiKit] with a real visual hierarchy.
@@ -59,6 +64,31 @@ class SettingsActivity : AppCompatActivity() {
             setPadding(0, ui.dp(4), 0, ui.dp(18))
         })
 
+        // ---- 角色身份 ------------------------------------------------------
+        page.addView(section("角色身份"))
+        page.addView(ui.card().apply {
+            addView(ui.labelled("角色自称", "最多 16 个字；清空后恢复默认「深深」"))
+            val nameField = ui.field(app.config.characterDisplayName, "深深") {
+                app.config.characterDisplayName = it
+            }.apply {
+                filters = arrayOf(InputFilter.LengthFilter(PersonaProfiles.NAME_MAX_CODE_POINTS * 2))
+            }
+            nameField.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) {
+                    app.config.characterDisplayName = s?.toString().orEmpty()
+                }
+            })
+            nameField.setOnFocusChangeListener { _, hasFocus ->
+                if (!hasFocus) {
+                    val saved = app.config.characterDisplayName
+                    if (nameField.text.toString() != saved) nameField.setText(saved)
+                }
+            }
+            addView(nameField)
+        })
+
         // ---- 外观 ----------------------------------------------------------
         page.addView(section("外观"))
         page.addView(ui.card().apply {
@@ -77,22 +107,24 @@ class SettingsActivity : AppCompatActivity() {
             addView(ui.divider())
             addView(ui.labelled("大小", "桌宠在屏幕上的显示比例"))
             addView(ui.chips(
-                Catalog.SCALE_STEPS.map { "${(it * 100).toInt()}%" },
-                Catalog.SCALE_STEPS.indexOfFirst { kotlin.math.abs(it - app.config.scale) < 0.01f }
+                Catalog.SCALE_STEPS.map { "${(it * 100).roundToInt()}%" },
+                Catalog.SCALE_STEPS.indexOfFirst { kotlin.math.abs(it - app.config.scale) < 0.02 }
                     .coerceAtLeast(0),
             ) { i ->
                 app.config.scale = Catalog.SCALE_STEPS[i].toFloat()
                 PetService.reload(this@SettingsActivity)
-                // Rebuild so the selected pill moves with the choice.
-                toast("大小已设为 ${(Catalog.SCALE_STEPS[i] * 100).toInt()}%")
+                // UiKit.chips snapshots its selected index when built; recreate
+                // so the highlight immediately follows the persisted scale.
+                recreate()
+                toast("大小已设为 ${(Catalog.SCALE_STEPS[i] * 100).roundToInt()}%")
             })
 
             addView(ui.divider())
             addView(ui.labelled("播放速度", "数值越大，动作播放越快"))
-            addView(ui.slider(0.25f, 2.0f, 1f / app.config.animationGapSeconds.coerceIn(0.25f, 2f), { v ->
+            addView(ui.slider(PetConfig.MIN_PLAYBACK_SPEED, PetConfig.MAX_PLAYBACK_SPEED, app.config.playbackSpeed, { v ->
                 String.format("%.2f×", v)
             }) { v ->
-                app.config.animationGapSeconds = 1f / v
+                app.config.playbackSpeed = v
                 PetService.reload(this@SettingsActivity)
             })
         })
@@ -140,7 +172,7 @@ class SettingsActivity : AppCompatActivity() {
         // ---- 语音与播报 -----------------------------------------------------
         page.addView(section("语音与播报"))
         page.addView(ui.card().apply {
-            addView(ui.switchRow("朗读对话", "用系统语音念出深深的回复", app.config.ttsEnabled) { on ->
+            addView(ui.switchRow("朗读对话", "用系统语音朗读角色回复", app.config.ttsEnabled) { on ->
                 app.config.ttsEnabled = on
             })
             addView(ui.divider())

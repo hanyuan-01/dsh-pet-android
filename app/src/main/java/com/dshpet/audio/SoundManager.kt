@@ -46,11 +46,35 @@ class SoundManager(private val ctx: Context) {
         }
     }
 
-    fun play(key: String, volume: Float = 1f) {
-        val id = ids[key] ?: return
-        if (id !in loaded) return
-        pool.play(id, volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f), 1, 0, 1f)
+    /**
+     * Plays a sample. Returns **true only when the stream actually started**.
+     *
+     * `SoundPool.play()` returns 0 both when the sample id is unknown and when
+     * the sample is still loading, and the old version of this method ignored
+     * that return value entirely — so "the click sound does not play" was
+     * indistinguishable from "the click never happened". Callers now log the
+     * verdict through [com.dshpet.core.PetDiag].
+     */
+    fun play(key: String, volume: Float = 1f): Boolean {
+        val id = ids[key] ?: run {
+            Log.w(TAG, "play($key) -> no sample id (asset missing)")
+            return false
+        }
+        if (id !in loaded) {
+            Log.w(TAG, "play($key) -> sample $id still loading")
+            return false
+        }
+        val v = volume.coerceIn(0f, 1f)
+        val stream = pool.play(id, v, v, 1, 0, 1f)
+        if (stream == 0) {
+            Log.w(TAG, "play($key) -> stream refused (volume=$v)")
+            return false
+        }
+        return true
     }
+
+    /** True once the named sample finished loading and is playable. */
+    fun isReady(key: String): Boolean = ids[key]?.let { it in loaded } == true
 
     fun release() {
         pool.release()

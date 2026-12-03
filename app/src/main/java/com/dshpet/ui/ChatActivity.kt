@@ -33,7 +33,14 @@ class ChatActivity : AppCompatActivity() {
         setContentView(buildUi())
         renderHistory()
         if (!app.config.chatApiKey.isBlank()) return
-        addLine("提示：还没有填写 API Key，去「设置 → AI 对话」填一个 DeepSeek Key 就能聊天了。", true)
+        addLine("提示：还没有填写 API Key，去「设置 → AI 对话」填一个 DeepSeek Key，就能和${app.config.characterDisplayName}聊天了。", true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::input.isInitialized) {
+            input.hint = "和${(application as PetApp).config.characterDisplayName}说点什么…"
+        }
     }
 
     private fun buildUi(): ViewGroup {
@@ -76,7 +83,7 @@ class ChatActivity : AppCompatActivity() {
             setPadding(dp(8), dp(6), dp(8), dp(12))
         }
         input = EditText(this).apply {
-            hint = "和深深说点什么…"
+            hint = "和${(application as PetApp).config.characterDisplayName}说点什么…"
             setTextColor(0xFFEAF4FF.toInt())
             setHintTextColor(0x66EAF4FF)
             maxLines = 4

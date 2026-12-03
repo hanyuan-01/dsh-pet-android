@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.view.View
 import com.dshpet.core.ClipLibrary
 
@@ -32,6 +33,7 @@ class PetView(context: Context, private val library: ClipLibrary) : View(context
     private val clearPaint = Paint().apply {
         xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     }
+    private val destination = RectF()
 
     @Volatile private var frame: Bitmap? = null
     @Volatile private var flipX = false
@@ -101,7 +103,12 @@ class PetView(context: Context, private val library: ClipLibrary) : View(context
         // records which ones must stay as authored
         val noMirror = library.clip(currentClipId)?.noMirror ?: false
         if (flipX && !noMirror) canvas.scale(-1f, 1f, pivotX, pivotY)
-        canvas.drawBitmap(bmp, 0f, 0f, paint)
+        // WebP frames are stored at ClipLibrary.scale, while the overlay's
+        // dimensions are computed from the desktop crop and the user's scale.
+        // Draw into the actual child bounds so the selected scale reaches the
+        // pixels on screen instead of only changing the transparent window.
+        destination.set(0f, 0f, width.toFloat(), height.toFloat())
+        canvas.drawBitmap(bmp, null, destination, paint)
         canvas.restore()
     }
 }

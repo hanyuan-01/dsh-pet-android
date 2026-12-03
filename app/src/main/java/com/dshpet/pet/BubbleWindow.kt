@@ -63,6 +63,10 @@ class BubbleWindow(private val ctx: Context) {
                 @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                // Bubble anchors are measured in PetController's full-display
+                // coordinates. Match PetWindow so status-bar insets are not
+                // added again when WindowManager places the bubble.
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply {

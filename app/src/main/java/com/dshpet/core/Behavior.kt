@@ -9,8 +9,8 @@ import kotlin.random.Random
  *
  * The desktop controller drives one sprite through the state machine
  * IDLE / TURN / MOVE / ACTS / CLICK plus the DRAG and THROWN interaction
- * states. Every probability, distance and duration below comes from
- * `pet.catalog` and `pet.movement` so the Android pet behaves identically.
+ * states. Randomly selected clips are drawn from the complete manifest-backed
+ * candidate cycle and dispatched by their original category.
  */
 class BehaviorController(
     private val library: ClipLibrary,
@@ -25,6 +25,9 @@ class BehaviorController(
     @Volatile
     var animationGapSeconds: Double = animationGapSeconds.coerceIn(0.0, 3600.0)
         set(value) { field = value.coerceIn(0.0, 3600.0) }
+
+    /** Desired rate for newly bound clips; the active clip keeps its own rate. */
+    @Volatile var playbackSpeed: Double = 1.0
 
     /** Per-sprite animation state. */
     class SpriteState {
@@ -58,15 +61,25 @@ class BehaviorController(
     )
 
     private val state: SpriteState = SpriteState()
+    private val candidateScheduler = FairAnimationScheduler(library.automaticCandidates(), rng)
+    /** Selected candidates remain here while their async first-frame decode finishes. */
+    private val resourcePendingCandidates = LinkedHashMap<String, AnimationCandidate>()
+    private var runningCandidateId: String? = null
+    private val reportedFrameFailureAttempts = mutableMapOf<String, Int>()
+    private var runningCandidateFailed = false
+    private var movePlanDeferredReason: String? = null
+    private var bindingVersion = 0L
 
     fun stateOf(): SpriteState = state
     fun animOf(): String? = state.anim
     fun petState(): PetState = state.state
+    fun bindingVersion(): Long = bindingVersion
 
     /** Fresh start: bind the first idle clip and reset the machine. */
     fun startIdle(sprite: Sprite) {
         state.gapRemaining = 0.0
         state.suspended = false
+        runningCandidateId = null
         enterIdle(sprite, state, categories())
     }
 
@@ -74,6 +87,24 @@ class BehaviorController(
     fun onLanded(sprite: Sprite) {
         state.gapRemaining = 0.0
         enterIdle(sprite, state, categories())
+    }
+
+    /** Stop an automatic candidate immediately when a pointer gesture begins. */
+    fun cancelAutomaticCandidate(sprite: Sprite, reason: String): Boolean {
+        if (runningCandidateId == null) return false
+        interruptCandidate(reason)
+        enterIdle(sprite, state, categories())
+        return true
+    }
+
+    fun recordCandidateResourceFailure(clipId: String, frame: Int, detail: String) {
+        if (runningCandidateId != clipId || runningCandidateFailed) return
+        runningCandidateFailed = true
+        val failure = candidateScheduler.recordFailure(clipId, System.currentTimeMillis())
+        PetDiag.onCandidate(
+            "decode_failed", clipId, library.clip(clipId)?.category ?: "?",
+            "${candidateSchedulerCandidateExecutor(clipId)}", "frame=$frame retryAt=${failure?.retryAtMs} $detail",
+        )
     }
 
     /** Keep the machine consistent after the screen/scale changed. */
@@ -135,16 +166,16 @@ class BehaviorController(
         )
     }
 
-    private fun planDuration(sprite: Sprite, name: String?): Double {
+    private fun planDuration(name: String?): Double {
         if (name == null) return 0.0
         val d = library.durationOf(name)
         if (d <= 0.0) return d
-        val speed = if (sprite.playbackSpeed > 0f) sprite.playbackSpeed.toDouble() else 1.0
-        return d / speed
+        return AnimationTiming.atPlaybackSpeed(d, playbackSpeed)
     }
 
     private fun bind(st: SpriteState, name: String) {
         st.anim = name
+        bindingVersion++
         library.warm(name, 4)
     }
 
@@ -164,10 +195,11 @@ class BehaviorController(
         val cats = categories()
         if (cats.clicks.isEmpty()) return false
         val name = pick(cats.clicks, state.anim) ?: return false
+        interruptCandidate("user_click")
         state.state = PetState.CLICK
         state.anim = name
         state.elapsed = 0.0
-        state.duration = planDuration(sprite, name)
+        state.duration = planDuration(name)
         state.pendingMove = null
         cancelGap(state)
         bind(state, name)
@@ -177,17 +209,19 @@ class BehaviorController(
     }
 
     fun enterDrag(sprite: Sprite, st: SpriteState, cats: Cats = categories()) {
+        interruptCandidate("user_drag")
         val name = cats.drag ?: pick(cats.idles)
         st.state = PetState.DRAG
         st.pendingMove = null
         cancelGap(st)
         st.elapsed = 0.0
         st.anim = name
-        st.duration = planDuration(sprite, name)
+        st.duration = planDuration(name)
         if (name != null) bind(st, name)
     }
 
     fun enterThrown(sprite: Sprite, st: SpriteState = state) {
+        interruptCandidate("throw_or_collision")
         val cats = categories()
         val name = cats.drag ?: pick(cats.idles)
         st.state = PetState.THROWN
@@ -195,7 +229,7 @@ class BehaviorController(
         cancelGap(st)
         st.elapsed = 0.0
         st.anim = name
-        st.duration = planDuration(sprite, name)
+        st.duration = planDuration(name)
         if (name != null) bind(st, name)
     }
 
@@ -220,7 +254,10 @@ class BehaviorController(
     }
 
     private fun tickSprite(sprite: Sprite, st: SpriteState, dt: Double) {
-        if (sprite.probeActive && st.state == PetState.MOVE) {
+        if (!ProbePolicy.allows(sprite.probeActive, ProbePolicy.Action.DISPLACING) &&
+            st.state == PetState.MOVE
+        ) {
+            deferCandidate("edge_probe_became_active")
             enterIdle(sprite, st, categories())
         }
         st.elapsed += dt
@@ -229,7 +266,33 @@ class BehaviorController(
         when (st.state) {
             PetState.IDLE -> {
                 if (st.anim == null) { enterIdle(sprite, st, cats); return }
+                if (resourcePendingCandidates.isNotEmpty()) {
+                    val nowMs = System.currentTimeMillis()
+                    resourcePendingCandidates.entries.toList().forEach { (id, candidate) ->
+                        val status = library.frameDecodeStatus(id, 0)
+                        val reported = reportedFrameFailureAttempts[id] ?: 0
+                        if (status?.state == "FAILED" && status.attempts > reported) {
+                            reportedFrameFailureAttempts[id] = status.attempts
+                            resourcePendingCandidates.remove(id)
+                            val failure = candidateScheduler.recordFailure(id, nowMs)
+                            candidateScheduler.defer(id, "first_frame_decode_failed")
+                            PetDiag.onCandidate(
+                                "first_frame_failed", id, candidate.originalCategory, candidate.executor.name,
+                                "retryAt=${failure?.retryAtMs} ${status.error}",
+                            )
+                        }
+                    }
+                    val ready = resourcePendingCandidates.keys.any { library.isFrameDecoded(it, 0) }
+                    if (ready) {
+                        // Resume as soon as the async decode lands instead of making
+                        // a candidate wait for the current idle clip or next 106-item cycle.
+                        rollNext(sprite, st, cats)
+                        return
+                    }
+                    resourcePendingCandidates.keys.toList().forEach { library.prefetch(it, 0) }
+                }
                 if (st.elapsed >= st.duration) {
+                    completeCandidate()
                     if (st.gapRemaining > 0.0) playAnimationGapStep(sprite, st, cats)
                     else rollNext(sprite, st, cats)
                 }
@@ -240,28 +303,34 @@ class BehaviorController(
                     sprite.posY = st.moveTargetY
                     sprite.velocityX = 0f
                     sprite.velocityY = 0f
+                    completeCandidate()
                     if (!startAnimationGap(sprite, st, cats)) enterIdle(sprite, st, cats)
                 }
             }
             PetState.TURN -> {
                 if (st.elapsed >= st.duration) {
-                    if (sprite.probeActive) {
-                        st.pendingMove = null
-                        enterIdle(sprite, st, cats)
-                        return
-                    }
                     sprite.facing = if (sprite.facing == "left") "right" else "left"
                     val pending = st.pendingMove
                     st.pendingMove = null
                     if (pending == null) {
+                        completeCandidate()
                         if (!startAnimationGap(sprite, st, cats)) enterIdle(sprite, st, cats)
+                    } else if (!ProbePolicy.allows(sprite.probeActive, ProbePolicy.Action.DISPLACING)) {
+                        // Keep the in-place turn, but discard its now-illegal
+                        // movement continuation while the edge pose is active.
+                        deferCandidate("edge_probe_blocked_move")
+                        enterIdle(sprite, st, cats)
                     } else {
-                        if (!startMove(sprite, st, pending)) enterIdle(sprite, st, cats)
+                        if (!startMove(sprite, st, pending)) {
+                            deferCandidate("move_start_failed_after_turn")
+                            enterIdle(sprite, st, cats)
+                        }
                     }
                 }
             }
             PetState.ACTS -> {
                 if (st.elapsed >= st.duration) {
+                    completeCandidate()
                     if (!startAnimationGap(sprite, st, cats)) rollNext(sprite, st, cats)
                 }
             }
@@ -275,31 +344,97 @@ class BehaviorController(
     // ------------------------------------------------------------------ roll
 
     private fun rollNext(sprite: Sprite, st: SpriteState, cats: Cats) {
-        val roll = rng.nextDouble()
-        val action: PetState = when {
-            roll < Catalog.P_TURN -> if (roll < Catalog.P_IDLE) PetState.IDLE else PetState.TURN
-            roll < Catalog.P_ACTS -> PetState.ACTS
-            else -> PetState.MOVE
+        val readyPendingId = resourcePendingCandidates.entries.firstOrNull {
+            library.isFrameDecoded(it.key, 0)
+        }?.key
+        val resumedPending = readyPendingId != null
+        val candidate = if (readyPendingId != null) {
+            resourcePendingCandidates.remove(readyPendingId)
+        } else {
+            candidateScheduler.next(System.currentTimeMillis())
         }
-        if (action == PetState.MOVE) {
-            if (noMove || !planMove(sprite, st, cats)) enterActs(sprite, st, cats)
+        if (candidate == null) {
+            runningCandidateId = null
+            enterIdle(sprite, st, cats)
             return
         }
-        val want = facingWant(sprite)
-        if (action == PetState.ACTS) { enterActs(sprite, st, cats); return }
-        if (want != null && want != sprite.facing && cats.turns.isNotEmpty()) {
-            enterTurn(sprite, st, cats)
+        if (!resumedPending) {
+            PetDiag.onCandidate("selected", candidate.id, candidate.originalCategory, candidate.executor.name)
+        }
+        if (!library.isFrameDecoded(candidate.id, 0)) {
+            if (candidate.id in resourcePendingCandidates) {
+                candidateScheduler.defer(candidate.id, "resource_decode_still_pending")
+                enterIdle(sprite, st, cats)
+                return
+            }
+            library.prefetch(candidate.id, 0)
+            val status = library.frameDecodeStatus(candidate.id, 0)
+            val reportedAttempts = reportedFrameFailureAttempts[candidate.id] ?: 0
+            if (status?.state == "FAILED" && status.attempts > reportedAttempts) {
+                reportedFrameFailureAttempts[candidate.id] = status.attempts
+                val failure = candidateScheduler.recordFailure(candidate.id, System.currentTimeMillis())
+                PetDiag.onCandidate("first_frame_failed", candidate.id, candidate.originalCategory, candidate.executor.name, "retryAt=${failure?.retryAtMs} ${status?.error}")
+                candidateScheduler.defer(candidate.id, "first_frame_decode_failed")
+            } else {
+                PetDiag.onCandidate("waiting_for_first_frame", candidate.id, candidate.originalCategory, candidate.executor.name)
+                if (status?.state == "FAILED") {
+                    candidateScheduler.defer(candidate.id, "first_frame_retry_backoff")
+                } else {
+                    // The cycle draw is consumed once, but execution resumes as soon as
+                    // its asynchronous first-frame decode completes; it need not wait
+                    // for all 106 candidates to finish another cycle.
+                    resourcePendingCandidates[candidate.id] = candidate
+                }
+            }
+            runningCandidateId = null
+            enterIdle(sprite, st, cats)
             return
         }
-        enterIdle(sprite, st, cats)
+        val started = when (candidate.executor) {
+            CandidateExecutor.IDLE -> {
+                enterIdle(sprite, st, cats, forcedName = candidate.id)
+                true
+            }
+            CandidateExecutor.TURN -> {
+                val want = facingWant(sprite)
+                if (candidate.id in cats.turns && want != null && want != sprite.facing) {
+                    enterTurn(sprite, st, cats, forcedName = candidate.id)
+                    true
+                } else false
+            }
+            CandidateExecutor.MOVE -> {
+                movePlanDeferredReason = if (noMove) "movement_disabled" else null
+                !noMove && planMove(sprite, st, cats, forcedMoveName = candidate.id)
+            }
+            CandidateExecutor.ACTS,
+            CandidateExecutor.CLICK_VISUAL,
+            CandidateExecutor.DRAG_VISUAL -> {
+                enterCandidateVisual(sprite, st, candidate.id)
+                true
+            }
+        }
+        if (started) {
+            runningCandidateId = candidate.id
+            runningCandidateFailed = false
+            PetDiag.onCandidate("executor_started", candidate.id, candidate.originalCategory, candidate.executor.name)
+        } else {
+            val reason = if (candidate.executor == CandidateExecutor.MOVE) movePlanDeferredReason ?: "no_legal_move_plan" else "executor_precondition"
+            candidateScheduler.defer(candidate.id, reason)
+            PetDiag.onCandidate("deferred", candidate.id, candidate.originalCategory, candidate.executor.name, reason)
+            runningCandidateId = null
+            enterIdle(sprite, st, cats)
+        }
     }
 
     // -------------------------------------------------------------- planning
 
-    private fun planMove(sprite: Sprite, st: SpriteState, cats: Cats): Boolean {
-        if (sprite.probeActive) return false
+    private fun planMove(sprite: Sprite, st: SpriteState, cats: Cats, forcedMoveName: String? = null): Boolean {
+        if (!ProbePolicy.allows(sprite.probeActive, ProbePolicy.Action.DISPLACING)) {
+            movePlanDeferredReason = "edge_probe_blocks_displacement"
+            return false
+        }
         val moves = cats.moves
-        if (moves.isEmpty()) return false
+        if (moves.isEmpty()) { movePlanDeferredReason = "move_pool_empty"; return false }
         val geo = bodyGeometry(sprite)
         val offX = geo[0]; val offY = geo[1]; val bw = geo[2]; val bh = geo[3]
         val reach = Movement.bodyReach(
@@ -310,17 +445,18 @@ class BehaviorController(
         val left = reach.second
         val right = reach.third
         val dirSign = Movement.chooseMoveDirection(cx, left, right, minDistance.toDouble(), rng)
-            ?: return false
+            ?: run { movePlanDeferredReason = "no_legal_direction"; return false }
         val room = if (dirSign < 0) cx - left else right - cx
         val far = minOf(maxDistance.toDouble(), room)
-        if (far < minDistance) return false
+        if (far < minDistance) { movePlanDeferredReason = "insufficient_screen_room"; return false }
         val farInt = far.toInt()
         val distanceRaw = if (farInt <= minDistance) minDistance.toDouble()
         else (minDistance + rng.nextInt(farInt - minDistance + 1)).toDouble()
-        val name = pick(moves) ?: return false
+        val name = forcedMoveName ?: pick(moves) ?: run { movePlanDeferredReason = "move_pool_empty"; return false }
+        if (name !in moves) { movePlanDeferredReason = "executor_category_mismatch"; return false }
         val stride = (library.strideOf(name) ?: Catalog.MOVE_STRIDE_DEFAULT_PX).toDouble() * sprite.k
-        val loopDuration = planDuration(sprite, name)
-        if (loopDuration <= 0.0) return false
+        val loopDuration = planDuration(name)
+        if (loopDuration <= 0.0) { movePlanDeferredReason = "invalid_move_duration"; return false }
         val q = Movement.quantizeMove(distanceRaw, stride, room, loopDuration)
         val targetCx = cx + dirSign * q.distance
         val targetX = targetCx - bw / 2.0 - offX
@@ -343,7 +479,13 @@ class BehaviorController(
             loopDuration = loopDuration,
         )
         if (plan.facing != sprite.facing && cats.turns.isNotEmpty()) {
-            enterTurn(sprite, st, cats, forcedName = null, pendingMove = plan)
+            val turn = pick(cats.turns) ?: return false
+            if (!library.isFrameDecoded(turn, 0)) {
+                movePlanDeferredReason = "turn_prerequisite_first_frame_pending"
+                library.prefetch(turn, 0)
+                return false
+            }
+            enterTurn(sprite, st, cats, forcedName = turn, pendingMove = plan)
             return true
         }
         return startMove(sprite, st, plan)
@@ -389,19 +531,11 @@ class BehaviorController(
     /** Position for the current MOVE plan, interpolated exactly like the desktop. */
     fun movePosition(st: SpriteState, elapsed: Double): DoubleArray? {
         if (st.state != PetState.MOVE) return null
-        val curve = st.curve
-        val progress = if (curve != null) {
-            Movement.curveProgressAtTime(
-                curve, st.framesPerLoop, st.loops, elapsed, st.loopDuration,
-            )
-        } else {
-            if (st.duration <= 0.0) 1.0
-            else (elapsed / st.duration).coerceIn(0.0, 1.0)
-        }
-        return doubleArrayOf(
-            st.moveStartX + (st.moveTargetX - st.moveStartX) * progress,
-            st.moveStartY + (st.moveTargetY - st.moveStartY) * progress,
+        val pos = Movement.positionAtTime(
+            st.moveStartX, st.moveStartY, st.moveTargetX, st.moveTargetY,
+            st.duration, elapsed, st.curve, st.framesPerLoop, st.loops, st.loopDuration,
         )
+        return doubleArrayOf(pos.first, pos.second)
     }
 
     /** Convenience: position for the current MOVE plan using the live elapsed time. */
@@ -422,7 +556,7 @@ class BehaviorController(
         val name = forcedName ?: pick(cats.idles, st.anim)
         st.elapsed = 0.0
         st.anim = name
-        st.duration = planDuration(sprite, name)
+        st.duration = planDuration(name)
         if (name != null) bind(st, name)
     }
 
@@ -438,7 +572,7 @@ class BehaviorController(
         st.state = PetState.TURN
         st.anim = name
         st.elapsed = 0.0
-        st.duration = planDuration(sprite, name)
+        st.duration = planDuration(name)
         st.pendingMove = pendingMove
         sprite.velocityX = 0f
         sprite.velocityY = 0f
@@ -446,7 +580,6 @@ class BehaviorController(
     }
 
     fun enterActs(sprite: Sprite, st: SpriteState, cats: Cats = categories()) {
-        if (sprite.probeActive) { enterIdle(sprite, st, cats); return }
         val name = pick(cats.acts, st.anim)
         if (name == null) { enterIdle(sprite, st, cats); return }
         st.state = PetState.ACTS
@@ -455,17 +588,18 @@ class BehaviorController(
         sprite.velocityY = 0f
         st.elapsed = 0.0
         st.anim = name
-        st.duration = planDuration(sprite, name)
+        st.duration = planDuration(name)
         bind(st, name)
     }
 
     fun playOnce(sprite: Sprite, name: String, asActs: Boolean = true) {
+        interruptCandidate("manual_play_once")
         val st = state
         val cats = categories()
         st.state = if (asActs) PetState.ACTS else PetState.CLICK
         st.anim = name
         st.elapsed = 0.0
-        st.duration = planDuration(sprite, name)
+        st.duration = planDuration(name)
         st.pendingMove = null
         cancelGap(st)
         sprite.velocityX = 0f
@@ -473,6 +607,51 @@ class BehaviorController(
         bind(st, name)
         if (st.duration <= 0.0) enterIdle(sprite, st, cats)
     }
+
+    private fun enterCandidateVisual(sprite: Sprite, st: SpriteState, name: String) {
+        st.state = PetState.ACTS
+        st.pendingMove = null
+        sprite.velocityX = 0f
+        sprite.velocityY = 0f
+        st.elapsed = 0.0
+        st.anim = name
+        st.duration = planDuration(name)
+        cancelGap(st)
+        bind(st, name)
+    }
+
+    private fun completeCandidate() {
+        runningCandidateId?.let { id ->
+            if (!runningCandidateFailed) candidateScheduler.recordSuccess(id)
+            PetDiag.onCandidate(
+                if (runningCandidateFailed) "state_clock_completed_with_decode_error" else "state_clock_completed",
+                id, library.clip(id)?.category ?: "?", candidateSchedulerCandidateExecutor(id),
+            )
+        }
+        runningCandidateId = null
+        runningCandidateFailed = false
+    }
+
+    private fun deferCandidate(reason: String) {
+        runningCandidateId?.let {
+            candidateScheduler.defer(it, reason)
+            PetDiag.onCandidate("deferred", it, library.clip(it)?.category ?: "?", candidateSchedulerCandidateExecutor(it), reason)
+        }
+        runningCandidateId = null
+        runningCandidateFailed = false
+    }
+
+    private fun interruptCandidate(reason: String) {
+        runningCandidateId?.let {
+            candidateScheduler.defer(it, reason)
+            PetDiag.onCandidate("interrupted", it, library.clip(it)?.category ?: "?", candidateSchedulerCandidateExecutor(it), reason)
+        }
+        runningCandidateId = null
+        runningCandidateFailed = false
+    }
+
+    private fun candidateSchedulerCandidateExecutor(id: String): String =
+        candidateScheduler.candidate(id)?.executor?.name ?: "?"
 
     // ------------------------------------------------------------------ gap
 

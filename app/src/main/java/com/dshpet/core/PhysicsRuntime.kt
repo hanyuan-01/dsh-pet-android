@@ -54,12 +54,20 @@ class PhysicsRuntime {
         return doubleArrayOf(vxr, vyr)
     }
 
-    /** Ends the drag and starts the flight. Returns the launch velocity. */
+    /**
+     * Ends the drag and starts the flight. Returns the launch velocity.
+     *
+     * Desktop `mouseReleaseEvent` refuses to throw a slow release: when the
+     * estimated speed is under [Physics.DEAD_ZONE_SPEED] (500 px/s) it just
+     * settles the window where it is instead of launching it. Without this a
+     * careful, slow drag still ended in a throw, which is what "松手就飞" means.
+     */
     fun endDrag(now: Double): DoubleArray {
         val v = releaseVelocity(now)
         dragging = false
         vx = v[0]; vy = v[1]
-        flying = hypot(vx, vy) > Physics.REST_VX
+        flying = hypot(vx, vy) > Physics.DEAD_ZONE_SPEED
+        if (!flying) { vx = 0.0; vy = 0.0 }
         bounced = false
         trail.clear()
         return v
@@ -103,8 +111,8 @@ class PhysicsRuntime {
     /** Spring follow step while dragging. Returns new (x, y). */
     fun dragStep(curX: Double, curY: Double, dt: Double): DoubleArray {
         if (!dragging || dt <= 0.0) return doubleArrayOf(curX, curY)
-        vx = Physics.springVelocity(vx, curX, targetX, dt)
-        vy = Physics.springVelocity(vy, curY, targetY, dt)
+        vx = Physics.springVelocity(vx, curX, targetX, dt, Physics.DRAG_SPRING_K, Physics.DRAG_SPRING_C)
+        vy = Physics.springVelocity(vy, curY, targetY, dt, Physics.DRAG_SPRING_K, Physics.DRAG_SPRING_C)
         var nx = curX + vx * dt
         var ny = curY + vy * dt
         if (abs(nx - targetX) < 0.5) nx = targetX

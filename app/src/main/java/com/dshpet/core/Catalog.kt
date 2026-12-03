@@ -37,11 +37,11 @@ object Catalog {
 
     /**
      * Default on-screen scale: a multiplier over the 512x288 stored canvas.
-     * At 1.15 the character stands about as large as it did in v1.0.0 while the
+     * At 1.14 the character stands about as large as it did in v1.0.0 while the
      * whole 640x360 stage (props, fireworks, the whale) stays reachable.
      */
-    const val DEFAULT_SCALE = 1.15
-    val SCALE_STEPS = listOf(0.85, 1.15, 1.45, 1.8)
+    const val DEFAULT_SCALE = 1.14
+    val SCALE_STEPS = listOf(0.85, 1.14, 1.45, 1.8)
 
     const val DEFAULT_CHARACTER = "shenshen"
 

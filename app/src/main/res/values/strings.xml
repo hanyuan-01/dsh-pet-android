@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DSH-Pet</string>
+    <string name="app_name">枢元 Pet</string>
 
     <string name="notif_channel_name">桌宠运行中</string>
     <string name="notif_channel_desc">保持桌宠在其他应用上层显示</string>
-    <string name="notif_title">DSH-Pet 正在运行</string>
+    <string name="notif_title">枢元 Pet 正在运行</string>
     <string name="notif_text">点击打开控制面板</string>
     <string name="action_stop">收起桌宠</string>
     <string name="action_settings">设置</string>

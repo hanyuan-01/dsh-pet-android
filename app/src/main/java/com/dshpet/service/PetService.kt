@@ -56,6 +56,7 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
+import kotlin.math.roundToInt
 
 /**
  * The foreground service that owns the pet overlay and every feature wired to it.
@@ -283,7 +284,9 @@ class PetService : Service() {
         val app = application as PetApp
         controller.setScale(app.config.scale)
         controller.setThrowStrength(app.config.throwStrength)
+        controller.setPlaybackSpeed(app.config.playbackSpeed)
         controller.setScreen(screenW(), screenH())
+        window.edgeProbe.setEnabled(app.config.edgeProbeEnabled)
         window.applyScale(controller)
         // Spawned pets are separate controllers holding the config values they were
         // born with, so a settings change has to be pushed into them as well —
@@ -291,7 +294,9 @@ class PetService : Service() {
         for (s in spawned) {
             s.controller.setScale(app.config.scale)
             s.controller.setThrowStrength(app.config.throwStrength)
+            s.controller.restorePlaybackSpeed()
             s.controller.setScreen(screenW(), screenH())
+            s.window.edgeProbe.setEnabled(app.config.edgeProbeEnabled)
             s.window.applyScale(s.controller)
         }
         if (!window.isAttached()) { window.attach(controller); startTick() }
@@ -708,16 +713,17 @@ class PetService : Service() {
             "chat" -> openActivity(ChatActivity::class.java)
             "look_screen", "screen_capture" -> ScreenReaderService.start(this)
             "ojingjing" -> showBubble(
-                "🐋 深深：肥鱼图鉴 · 深海小宠物\n陪伴、卖萌、会跑会跳，还会帮你截图认字～", 6000,
+                "🐋 ${app.config.characterDisplayName}：肥鱼图鉴 · 深海小宠物\n陪伴、卖萌、会跑会跳，还会帮你截图认字～", 6000,
             )
             // 播放动画 is a SUBMENU built by animationMenu(); clicking the header
             // only expands it, so it never reaches here.
-            "character" -> showBubble("目前只有一只「深深」～", 3000)
+            "character" -> showBubble("目前只有一只「${app.config.characterDisplayName}」～", 3000)
             "playback_speed" -> {
-                val speeds = listOf(0.5f, 0.75f, 1f, 1.5f, 2f)
-                val next = speeds[(speeds.indexOf(controller.sprite.playbackSpeed).coerceAtLeast(0) + 1) % speeds.size]
-                controller.sprite.playbackSpeed = next
-                showBubble("播放速度 ${if (next >= 1) next.toInt() else next}×", 2500)
+                val speeds = listOf(0.25f, 0.5f, 0.75f, 1f, 1.5f, 2f)
+                val next = speeds[(speeds.indexOf(app.config.playbackSpeed).coerceAtLeast(0) + 1) % speeds.size]
+                app.config.playbackSpeed = next
+                reloadFromConfig()
+                showBubble("播放速度 ${com.dshpet.core.PlaybackSpeedLabel.format(next)}×", 2500)
             }
             "size" -> {
                 val steps = Catalog.SCALE_STEPS
@@ -725,7 +731,7 @@ class PetService : Service() {
                 val next = steps[(steps.indexOfFirst { kotlin.math.abs(it - cur) < 0.01 }.let { if (it < 0) 0 else (it + 1) % steps.size })]
                 app.config.scale = next.toFloat()
                 reloadFromConfig()
-                showBubble("大小 ${(next * 100).toInt()}%", 2500)
+                showBubble("大小 ${(next * 100).roundToInt()}%", 2500)
             }
 
             // ---- music ---------------------------------------------------
@@ -779,13 +785,13 @@ class PetService : Service() {
             }
             "hide_pet" -> {
                 window.detach()
-                showBubble("深深先躲起来啦，点通知可恢复", 3500)
+                showBubble("${app.config.characterDisplayName}先躲起来啦，点通知可恢复", 3500)
             }
             "spawn_pet" -> spawnPet()
             "clear_spawned_pets" -> {
                 spawned.forEach { it.window.detach() }
                 spawned.clear()
-                showBubble("把到处跑的深深都收回来啦", 3000)
+                showBubble("把到处跑的${app.config.characterDisplayName}都收回来啦", 3000)
             }
             "agent_cost" -> {
                 // Desktop `add_agent_cost` is a checkable toggle, not a one-shot
@@ -835,7 +841,7 @@ class PetService : Service() {
 
             // ---- agent / tools -------------------------------------------
             "agent_link" -> {
-                showBubble("智能体联动：正在跳转 DeepSeek 网页，和深深说说话吧～", 3500)
+                showBubble("智能体联动：正在跳转 DeepSeek 网页，和${app.config.characterDisplayName}说说话吧～", 3500)
                 AppLauncher.openUrl(this, "https://chat.deepseek.com")
             }
             "proactive_screen" -> {
@@ -865,7 +871,7 @@ class PetService : Service() {
             "memory_trim" -> {
                 val engine = ChatEngine(this)
                 engine.forgetAll()
-                showBubble("记忆整理完成，深深又清爽了～", 3000)
+                showBubble("记忆整理完成，${app.config.characterDisplayName}又清爽了～", 3000)
             }
             "weather" -> {
                 showBubble("查天气中…", 2500)
@@ -1279,6 +1285,7 @@ class PetService : Service() {
         val c = PetController(app.library, app.config)
         c.setScreen(screenW(), screenH())
         c.setThrowStrength(app.config.throwStrength)
+        c.setPlaybackSpeed(app.config.playbackSpeed)
         val minX = c.stageMinX()
         val maxX = c.stageMaxX()
         val minY = c.stageMinY()
@@ -1318,7 +1325,7 @@ class PetService : Service() {
                 rescheduleSelfTalk(cfg)
                 return
             }
-            showBubble(SELF_TALKS.random(), 4200)
+            showBubble(SELF_TALK_TEMPLATES.random().replace("{name}", cfg.characterDisplayName), 4200)
             rescheduleSelfTalk(cfg)
         }
     }
@@ -1526,14 +1533,14 @@ class PetService : Service() {
             else ctx.startService(i)
         }
 
-        private val SELF_TALKS = listOf(
+        private val SELF_TALK_TEMPLATES = listOf(
             "深海今天也很平静呢～",
             "主人辛苦啦，歇一会儿吧！",
             "咕噜咕噜…",
             "要不要换首音乐听听？",
             "我在看着你哦，别摸鱼太久～",
             "今天也要开心呀！",
-            "呼噜呼噜，深深最喜欢主人了。",
+            "呼噜呼噜，{name}最喜欢主人了。",
             "屏幕盯久了对眼睛不好哦。",
         )
 

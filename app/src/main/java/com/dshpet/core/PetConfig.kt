@@ -38,6 +38,21 @@ class PetConfig(ctx: Context) {
         get() = sp.getString(K_CHARACTER, Catalog.DEFAULT_CHARACTER) ?: Catalog.DEFAULT_CHARACTER
         set(v) = sp.edit().putString(K_CHARACTER, v).apply()
 
+    /** Display name belongs to the active character profile, not the chat provider. */
+    val characterProfile: PersonaProfile
+        get() = PersonaProfiles.forId(characterId)
+
+    var characterDisplayName: String
+        get() = PersonaProfiles.normalizeName(
+            sp.getString(characterProfile.displayNamePreferenceKey, characterProfile.defaultDisplayName),
+            characterProfile.defaultDisplayName,
+        )
+        set(v) {
+            val profile = characterProfile
+            val normalized = PersonaProfiles.normalizeName(v, profile.defaultDisplayName)
+            sp.edit().putString(profile.displayNamePreferenceKey, normalized).apply()
+        }
+
     var clickThrough: Boolean
         get() = sp.getBoolean(K_CLICK_THROUGH, false)
         set(v) = sp.edit().putBoolean(K_CLICK_THROUGH, v).apply()
@@ -73,13 +88,39 @@ class PetConfig(ctx: Context) {
         get() = sp.getBoolean(K_RETURN_CORNER, false)
         set(v) = sp.edit().putBoolean(K_RETURN_CORNER, v).apply()
 
-    /** Seconds of forced atmosphere-gap animation between actions (0 = off). */
+    /**
+     * Seconds of forced atmosphere-gap animation between actions (0 = off).
+     *
+     * The desktop default is **0.0** (`pet.config.DEFAULT_ANIMATION_GAP_SECONDS`,
+     * confirmed in the bytecode of `_normalize_pet_settings`), i.e. the desktop
+     * never inserts a gap step at all. This port shipped 6.0, which was the
+     * single biggest cause of "the pet only ever looks around": a gap step is
+     * drawn from `idles + turns - moves`, and this character pack has exactly
+     * ONE idle (`待机呼吸休闲`) and ONE turn (`东张西望`). With a 6 s gap after
+     * every 10 s clip, roughly half of all screen time was spent alternating
+     * between those two clips.
+     */
     var animationGapSeconds: Float
-        get() = sp.getFloat(K_ANIM_GAP, 6.0f)
+        get() = sp.getFloat(K_ANIM_GAP, DEFAULT_ANIMATION_GAP_SECONDS)
         set(v) = sp.edit().putFloat(K_ANIM_GAP, v.coerceIn(0f, 3600f)).apply()
 
+    /** Playback-rate setting, kept separate from the inter-action gap. */
+    var playbackSpeed: Float
+        get() = sp.getFloat(K_PLAYBACK_SPEED, DEFAULT_PLAYBACK_SPEED)
+        set(v) = sp.edit().putFloat(K_PLAYBACK_SPEED, normalizePlaybackSpeed(v)).apply()
+
+    /**
+     * Drag physics: the pet follows the finger through a damped spring and is
+     * thrown on release.
+     *
+     * The desktop default is **false** (`drag_physics=False` in
+     * `Config._initial_data()`); with it off the pet tracks the finger exactly
+     * and is not thrown, which is what "跟手" means. This port shipped `true`,
+     * so every drag felt laggy (a 200/30 spring at 60 Hz takes ~120 ms to catch
+     * up) and every release flung the pet even for a slow, deliberate drag.
+     */
     var dragPhysics: Boolean
-        get() = sp.getBoolean(K_DRAG_PHYSICS, true)
+        get() = sp.getBoolean(K_DRAG_PHYSICS, DEFAULT_DRAG_PHYSICS)
         set(v) = sp.edit().putBoolean(K_DRAG_PHYSICS, v).apply()
 
     var throwStrength: String
@@ -554,6 +595,7 @@ class PetConfig(ctx: Context) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("scale", scale.toDouble())
         put("character", characterId)
+        put("character_display_name", characterDisplayName)
         put("click_through", clickThrough)
         put("always_on_top", alwaysOnTop)
             put("autostart", autostart)
@@ -561,6 +603,7 @@ class PetConfig(ctx: Context) {
         put("no_move", noMove)
         put("return_corner", returnCorner)
         put("animation_gap_seconds", animationGapSeconds.toDouble())
+        put("playback_speed", playbackSpeed.toDouble())
         put("drag_physics", dragPhysics)
         put("throw_strength", throwStrength)
         put("collision_enabled", collisionEnabled)
@@ -607,6 +650,24 @@ class PetConfig(ctx: Context) {
         /** Order matches the UI labels: 跟随系统 / 浅色 / 深色. */
         val THEME_VALUES = listOf("system", "light", "dark")
 
+        /**
+         * `pet.config.DEFAULT_ANIMATION_GAP_SECONDS` — the desktop ships 0.0, so
+         * no gap step is ever inserted. See [animationGapSeconds] for why the old
+         * 6.0 default made the pet look stuck on two clips.
+         */
+        const val DEFAULT_ANIMATION_GAP_SECONDS = 0.0f
+
+        const val DEFAULT_PLAYBACK_SPEED = 1.0f
+        const val MIN_PLAYBACK_SPEED = 0.25f
+        const val MAX_PLAYBACK_SPEED = 2.0f
+
+        fun normalizePlaybackSpeed(value: Float): Float =
+            if (value.isFinite()) value.coerceIn(MIN_PLAYBACK_SPEED, MAX_PLAYBACK_SPEED)
+            else DEFAULT_PLAYBACK_SPEED
+
+        /** `Config._initial_data()['drag_physics']` — the desktop ships false. */
+        const val DEFAULT_DRAG_PHYSICS = false
+
         private const val K_SCALE = "pet.scale"
         private const val K_CHARACTER = "pet.character"
         private const val K_CLICK_THROUGH = "pet.click_through"
@@ -617,6 +678,7 @@ class PetConfig(ctx: Context) {
         private const val K_NO_MOVE = "pet.no_move"
         private const val K_RETURN_CORNER = "pet.return_corner"
         private const val K_ANIM_GAP = "pet.animation_gap_seconds"
+        private const val K_PLAYBACK_SPEED = "pet.playback_speed"
         private const val K_DRAG_PHYSICS = "pet.drag_physics"
         private const val K_THROW_STRENGTH = "pet.throw_strength"
         private const val K_COLLISION_ENABLED = "pet.collision_enabled"
@@ -709,7 +771,7 @@ class PetConfig(ctx: Context) {
         private const val K_SESSIONS = "app.session_count"
 
         const val DEFAULT_SYSTEM_PROMPT =
-            "你是一只住在电脑桌面上的深海小宠物「深深」。用简短、可爱、口语化的中文回答，" +
+            "你是一只住在电脑桌面上的深海小宠物「{character_name}」。用简短、可爱、口语化的中文回答，" +
             "一般不超过 60 字。你有点傲娇但很关心主人。不要使用 Markdown 标记。"
     }
 }

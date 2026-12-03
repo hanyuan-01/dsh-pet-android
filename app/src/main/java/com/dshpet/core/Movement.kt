@@ -126,4 +126,17 @@ object Movement {
         val intra = curve[lo] + (curve[min(lo + 1, last)] - curve[lo]) * frac
         return (loopIdx + intra) / loops
     }
+
+    /** Shared tested position interpolation used by MOVE animation execution. */
+    fun positionAtTime(
+        startX: Double, startY: Double, targetX: Double, targetY: Double,
+        duration: Double, elapsed: Double, curve: DoubleArray?,
+        framesPerLoop: Int, loops: Int, loopDuration: Double,
+    ): Pair<Double, Double> {
+        val progress = if (curve != null) {
+            curveProgressAtTime(curve, framesPerLoop, loops, elapsed, loopDuration)
+        } else if (duration <= 0.0) 1.0 else (elapsed / duration).coerceIn(0.0, 1.0)
+        return (startX + (targetX - startX) * progress) to
+            (startY + (targetY - startY) * progress)
+    }
 }

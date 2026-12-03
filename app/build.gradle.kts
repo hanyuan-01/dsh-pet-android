@@ -48,6 +48,7 @@ android {
         // brief asks to keep working.
         versionCode = 2
         versionName = "1.0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -106,4 +107,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     // on-device OCR for "看看屏幕" (bundled Chinese + Latin recogniser)
     implementation("com.google.mlkit:text-recognition-chinese:16.0.0")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

@@ -65,6 +65,18 @@ keystore/**
 # 但不适合进入源码基线（可用 :app:assembleRelease 重新生成）。
 build-output/*.apk
 
+# Public repository excludes all local recovery/build evidence and device captures.
+build-output/**
+!build-output/.gitkeep
+local-m2/**
+app/build/**
+*.apk
+
+# Device screenshots, dumps and local diagnostics.
+**/device-*.png
+**/device-*.xml
+**/device-*.txt
+
 # ---------------------------------------------------------------------------
 # 分析过程的临时产物（可随时用脚本重新生成，不是证据本身）
 # ---------------------------------------------------------------------------

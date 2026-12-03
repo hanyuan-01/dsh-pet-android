@@ -513,6 +513,206 @@ fun main() {
         }
     }
 
+    // ---------------- flight cleanup: a completed/settled throw is inert
+    run {
+        val flight = com.dshpet.core.PhysicsRuntime()
+        flight.startFlight(900.0, -1200.0)
+        flight.stopFlight()
+        checks++
+        if (flight.flying || flight.velocity().any { it != 0.0 }) {
+            failures++
+            println("FAIL flight cleanup: stopFlight left active motion ${flight.velocity().contentToString()}")
+        }
+    }
+
+    // ---------------- EdgeProbe: stationary actions remain available
+    run {
+        val policy = com.dshpet.core.ProbePolicy
+        val stationary = policy.allows(true, com.dshpet.core.ProbePolicy.Action.STATIONARY)
+        val displacement = policy.allows(true, com.dshpet.core.ProbePolicy.Action.DISPLACING)
+        val normalMove = policy.allows(false, com.dshpet.core.ProbePolicy.Action.DISPLACING)
+        checks += 3
+        if (!stationary || displacement || !normalMove) {
+            failures++
+            println("FAIL EdgeProbe policy: stationary=$stationary displacement=$displacement normalMove=$normalMove")
+        }
+    }
+
+    // ---------------- EdgeProbe cancellation preserves current drag coordinate
+    run {
+        val policy = com.dshpet.core.ProbePolicy
+        val right = policy.cancelPoseX(currentX = 870.0, savedX = 100.0, restore = false)
+        val left = policy.cancelPoseX(currentX = 35.0, savedX = 0.0, restore = false)
+        val normalExit = policy.cancelPoseX(currentX = 500.0, savedX = 12.0, restore = true)
+        checks += 3
+        if (right != 870.0 || left != 35.0 || normalExit != 12.0) {
+            failures++
+            println("FAIL EdgeProbe cancel position: right=$right left=$left restore=$normalExit")
+        }
+    }
+
+    // ---------------- speed bubble labels preserve fractional values
+    run {
+        val format = com.dshpet.core.PlaybackSpeedLabel::format
+        val labels = listOf(format(1f), format(1.5f), format(2f))
+        checks += 3
+        if (labels != listOf("1", "1.5", "2")) {
+            failures++
+            println("FAIL playback speed labels: $labels")
+        }
+    }
+
+    // ---------------- MOVE animation and position share one timed plan
+    run {
+        val middle = com.dshpet.core.Movement.positionAtTime(
+            10.0, 20.0, 110.0, 60.0, 2.0, 1.0, null, 0, 1, 0.0,
+        )
+        val end = com.dshpet.core.Movement.positionAtTime(
+            10.0, 20.0, 110.0, 60.0, 2.0, 2.0, null, 0, 1, 0.0,
+        )
+        checks += 2
+        if (middle.first != 60.0 || middle.second != 40.0 || end.first != 110.0 || end.second != 60.0) {
+            failures++
+            println("FAIL MOVE interpolation: middle=$middle end=$end")
+        }
+    }
+
+    // ---------------- complete registry, weighted family distribution, and fair cycles
+    run {
+        val categoryIds = listOf(
+            "random" to 89, "events" to 6, "click" to 5, "drag" to 1,
+            "move" to 3, "idle" to 1, "turn" to 1,
+        )
+        val sources = categoryIds.flatMap { (category, count) ->
+            (0 until count).map { i ->
+                val id = "$category/$i"
+                com.dshpet.core.CandidateSource(id, id, category)
+            }
+        }
+        val candidates = com.dshpet.core.AnimationCandidates.register(sources)
+        checks++
+        if (com.dshpet.core.AnimationCandidates.validate(candidates).isNotEmpty()) {
+            failures++
+            println("FAIL candidate registry: ${com.dshpet.core.AnimationCandidates.validate(candidates)}")
+        }
+        val scheduler = com.dshpet.core.FairAnimationScheduler(candidates, kotlin.random.Random(1701))
+        val firstCycle = List(106) { scheduler.next(0L)!! }
+        checks += 3
+        if (firstCycle.map { it.id }.toSet().size != 106 || firstCycle.map { it.id }.toSet() != candidates.map { it.id }.toSet()) {
+            failures++
+            println("FAIL candidate cycle coverage: ${firstCycle.map { it.id }.toSet().size}/106")
+        }
+        val secondCycle = List(106) { scheduler.next(0L)!! }
+        if (secondCycle.map { it.id }.toSet().size != 106 || firstCycle.map { it.id } == secondCycle.map { it.id } || firstCycle.last().id == secondCycle.first().id) {
+            failures++
+            println("FAIL candidate cycle shuffle/uniqueness")
+        }
+        val families = firstCycle.groupingBy { it.executor.family }.eachCount()
+        if (families != mapOf(
+                com.dshpet.core.CandidateFamily.IDLE to 1,
+                com.dshpet.core.CandidateFamily.TURN to 1,
+                com.dshpet.core.CandidateFamily.ACTS to 101,
+                com.dshpet.core.CandidateFamily.MOVE to 3,
+            )) {
+            failures++
+            println("FAIL candidate family coverage: $families")
+        }
+
+        val probabilityCounts = mutableMapOf<com.dshpet.core.CandidateFamily, Int>()
+        repeat(1000) {
+            val first = com.dshpet.core.FairAnimationScheduler(candidates, kotlin.random.Random(7000 + it)).next(0L)!!
+            probabilityCounts[first.executor.family] = (probabilityCounts[first.executor.family] ?: 0) + 1
+        }
+        checks++
+        val targets = mapOf(
+            com.dshpet.core.CandidateFamily.IDLE to 300,
+            com.dshpet.core.CandidateFamily.TURN to 100,
+            com.dshpet.core.CandidateFamily.ACTS to 400,
+            com.dshpet.core.CandidateFamily.MOVE to 200,
+        )
+        if (targets.any { (family, expected) -> kotlin.math.abs((probabilityCounts[family] ?: 0) - expected) > 50 }) {
+            failures++
+            println("FAIL top-level first-choice distribution: $probabilityCounts")
+        }
+    }
+
+    // ---------------- every candidate can be deferred and retried next cycle
+    run {
+        val sources = listOf("random" to 89, "events" to 6, "click" to 5, "drag" to 1, "move" to 3, "idle" to 1, "turn" to 1)
+            .flatMap { (cat, n) -> (0 until n).map { com.dshpet.core.CandidateSource("$cat/$it", "$cat/$it", cat) } }
+        val scheduler = com.dshpet.core.FairAnimationScheduler(com.dshpet.core.AnimationCandidates.register(sources), kotlin.random.Random(55))
+        val delayed = scheduler.next(10L)!!
+        scheduler.defer(delayed.id, "move temporarily unavailable")
+        val rest = List(105) { scheduler.next(10L)!! }
+        val nextCycle = List(106) { scheduler.next(10L)!! }
+        checks += 2
+        if (rest.any { it.id == delayed.id } || nextCycle.count { it.id == delayed.id } != 1 || scheduler.deferredSnapshot.containsKey(delayed.id)) {
+            failures++
+            println("FAIL deferred candidate return: ${delayed.id}")
+        }
+    }
+
+    // ---------------- retry backoff is bounded, increasing, and shared
+    run {
+        val delays = listOf(1, 2, 3, 10).map(com.dshpet.core.FailureRetryBackoff::delayMs)
+        checks += 4
+        if (delays != listOf(5_000L, 30_000L, 300_000L, 300_000L)) {
+            failures++
+            println("FAIL retry backoff: $delays")
+        }
+    }
+
+    // ---------------- failed resources are isolated temporarily then retried
+    run {
+        val sources = listOf("random" to 89, "events" to 6, "click" to 5, "drag" to 1, "move" to 3, "idle" to 1, "turn" to 1)
+            .flatMap { (cat, n) -> (0 until n).map { com.dshpet.core.CandidateSource("$cat/$it", "$cat/$it", cat) } }
+        val scheduler = com.dshpet.core.FairAnimationScheduler(com.dshpet.core.AnimationCandidates.register(sources), kotlin.random.Random(77))
+        val failed = scheduler.next(100L)!!
+        var failure = scheduler.recordFailure(failed.id, 100L)!!
+        val firstRemainder = List(scheduler.remainingInCycle) { scheduler.next(100L)!! }
+        val whileQuarantined = buildList {
+            add(scheduler.next(100L)!!)
+            repeat(scheduler.remainingInCycle) { add(scheduler.next(100L)!!) }
+        }
+        var retryCycle = buildList {
+            add(scheduler.next(failure.retryAtMs)!!)
+            repeat(scheduler.remainingInCycle) { add(scheduler.next(failure.retryAtMs)!!) }
+        }
+        // Repeat failure after both retry windows to verify explicit isolation.
+        repeat(2) {
+            failure = scheduler.recordFailure(failed.id, failure.retryAtMs)!!
+            repeat(scheduler.remainingInCycle) { scheduler.next(failure.retryAtMs) }
+            retryCycle = buildList {
+                add(scheduler.next(failure.retryAtMs)!!)
+                repeat(scheduler.remainingInCycle) { add(scheduler.next(failure.retryAtMs)!!) }
+            }
+        }
+        checks += 3
+        if (!failure.isolated || firstRemainder.any { it.id == failed.id } || whileQuarantined.any { it.id == failed.id } || retryCycle.count { it.id == failed.id } != 1) {
+            failures++
+            println("FAIL candidate failure recovery: id=${failed.id} failure=$failure")
+        }
+    }
+
+    // ---------------- configured playback speed is independent of clip rate
+    run {
+        val atSpeed = com.dshpet.core.AnimationTiming::atPlaybackSpeed
+        val half = atSpeed(10.0, 0.5)
+        val double = atSpeed(10.0, 2.0)
+        val invalid = atSpeed(10.0, 0.0)
+        checks += 3
+        if (half != 20.0 || double != 5.0 || invalid != 10.0) {
+            failures++
+            println("FAIL animation timing: half=$half double=$double invalid=$invalid")
+        }
+        val idleDurationAt2x = atSpeed(241.0 / 24.0, 2.0)
+        checks++
+        if (kotlin.math.abs(idleDurationAt2x - (241.0 / 48.0)) > 1e-12) {
+            failures++
+            println("FAIL initial 2x duration: $idleDurationAt2x")
+        }
+    }
+
     println(if (failures == 0) "OK: $checks checks passed" else "FAILED: $failures of $checks")
     if (failures != 0) kotlin.system.exitProcess(1)
 }

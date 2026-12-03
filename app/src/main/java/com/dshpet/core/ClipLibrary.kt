@@ -25,6 +25,13 @@ import java.util.concurrent.Executors
  */
 class ClipLibrary(private val ctx: Context) {
 
+    data class FrameDecodeStatus(
+        val state: String,
+        val attempts: Int,
+        val retryAtMs: Long,
+        val error: String?,
+    )
+
     data class Clip(
         val id: String,
         val name: String,
@@ -68,6 +75,7 @@ class ClipLibrary(private val ctx: Context) {
         Thread(r, "clip-decode").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 }
     }
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
+    private val decodeStatus = ConcurrentHashMap<String, FrameDecodeStatus>()
 
     @Volatile var loaded = false; private set
     @Volatile var loadError: String? = null; private set
@@ -120,6 +128,10 @@ class ClipLibrary(private val ctx: Context) {
                     byName[name]?.let { curves[it] = curve }
                 }
             }
+            val candidateErrors = AnimationCandidates.validate(automaticCandidates())
+            if (candidateErrors.isNotEmpty()) {
+                throw IllegalStateException("animation candidate registry invalid: ${candidateErrors.joinToString("; ")}")
+            }
             loaded = clips.isNotEmpty()
             Log.i(TAG, "loaded ${clips.size} clips, canvas ${srcW}x$srcH @ $fps fps, scale $scale")
         } catch (t: Throwable) {
@@ -129,6 +141,10 @@ class ClipLibrary(private val ctx: Context) {
     }
 
     fun allClips(): List<Clip> = clips.values.toList()
+    /** Complete automatic-candidate registration, preserving manifest categories. */
+    fun automaticCandidates(): List<AnimationCandidate> = AnimationCandidates.register(
+        clips.values.map { CandidateSource(it.id, it.name, it.category) },
+    )
     fun clip(id: String?): Clip? = if (id == null) null else clips[id]
     fun clipByName(name: String): Clip? = clip(byName[name])
 
@@ -176,8 +192,11 @@ class ClipLibrary(private val ctx: Context) {
         return ((frame % n) + n) % n
     }
 
-    /** Synchronously decode a frame (may block). */
-    fun decode(clipId: String, frame: Int): Bitmap? {
+    /** Asynchronous cache-only frame access, safe for render/UI callers. */
+    fun frame(clipId: String, frame: Int): Bitmap? = frameForRender(clipId, frame)
+
+    /** Called only from the decode executor. */
+    private fun decode(clipId: String, frame: Int): Bitmap? {
         val c = clip(clipId) ?: return null
         val n = norm(clipId, frame)
         val key = "$clipId#$n"
@@ -193,11 +212,14 @@ class ClipLibrary(private val ctx: Context) {
                         if (prev != null) cachedBytes -= prev.byteCount
                         cachedBytes += bmp.byteCount
                     }
-                }
+                    decodeStatus[key] = FrameDecodeStatus("DECODED", decodeStatus[key]?.attempts ?: 1, 0L, null)
+                    PetDiag.onResourceDecode(clipId, n, true)
+                } else recordDecodeFailure(key, clipId, n, "BitmapFactory returned null")
                 bmp
             }
         } catch (t: Throwable) {
             Log.w(TAG, "decode failed $clipId#$n: ${t.message}")
+            recordDecodeFailure(key, clipId, n, t.message ?: t.javaClass.simpleName)
             null
         }
     }
@@ -208,18 +230,45 @@ class ClipLibrary(private val ctx: Context) {
         return synchronized(lock) { cache["$clipId#$n"] }
     }
 
-    /** Frame for rendering: cached if possible, else decode inline (first pass). */
-    fun frame(clipId: String, frame: Int): Bitmap? = peek(clipId, frame) ?: decode(clipId, frame)
+    /** Render-thread lookup: never decodes synchronously; a miss is queued off-thread. */
+    fun frameForRender(clipId: String, frame: Int): Bitmap? =
+        peek(clipId, frame) ?: run { prefetch(clipId, frame); null }
+
+    fun frameDecodeStatus(clipId: String, frame: Int): FrameDecodeStatus? {
+        if (clipId !in clips) return FrameDecodeStatus("FAILED", 1, 0L, "unknown clip")
+        return decodeStatus["$clipId#${norm(clipId, frame)}"]
+    }
+
+    fun isFrameDecoded(clipId: String, frame: Int): Boolean = peek(clipId, frame) != null
 
     fun prefetch(clipId: String, frame: Int) {
         if (!clips.containsKey(clipId)) return
         val n = norm(clipId, frame)
         val key = "$clipId#$n"
         synchronized(lock) { if (cache.containsKey(key)) return }
+        val status = decodeStatus[key]
+        if (status?.state == "FAILED" && System.currentTimeMillis() < status.retryAtMs) return
         if (!inFlight.add(key)) return
-        pool.execute {
-            try { decode(clipId, n) } finally { inFlight.remove(key) }
+        decodeStatus[key] = FrameDecodeStatus("DECODING", status?.attempts ?: 0, 0L, status?.error)
+        try {
+            pool.execute {
+                try { decode(clipId, n) }
+                catch (t: Throwable) { recordDecodeFailure(key, clipId, n, t.message ?: t.javaClass.simpleName) }
+                finally { inFlight.remove(key) }
+            }
+        } catch (t: Throwable) {
+            inFlight.remove(key)
+            recordDecodeFailure(key, clipId, n, t.message ?: t.javaClass.simpleName)
         }
+    }
+
+    private fun recordDecodeFailure(key: String, clipId: String, frame: Int, reason: String) {
+        val attempts = (decodeStatus[key]?.attempts ?: 0) + 1
+        val delay = FailureRetryBackoff.delayMs(attempts)
+        val next = FrameDecodeStatus("FAILED", attempts, System.currentTimeMillis() + delay, reason)
+        decodeStatus[key] = next
+        PetDiag.onResourceDecode(clipId, frame, false, reason)
+        Log.e(TAG, "resource decode failure id=$clipId frame=$frame attempts=$attempts retryAt=${next.retryAtMs}: $reason")
     }
 
     /** Warm the first N frames so playback never stutters at the start. */

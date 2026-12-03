@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.dshpet.core.Catalog
+import com.dshpet.core.ProbePolicy
 
 /**
  * Port of `pet/edge_probe.py` (边缘探头).
@@ -143,7 +144,10 @@ class EdgeProbe(
         restoreX = null
         if (wasActive) {
             Log.i(TAG, "[边缘探头] 退出 reason=$reason side=$sideBefore restore=$restore")
-            onPose(0f, 0)
+            // onPose also writes its x argument into the sprite position. Keep
+            // the live coordinate on cancellation (not the old sentinel zero),
+            // so dragging away from the right edge cannot teleport to x=0.
+            onPose(0f, ProbePolicy.cancelPoseX(posX(), rx, restore).toInt())
             onProbeActive(false)
             if (restore && rx != null) setPosX(rx)
             onRestore()

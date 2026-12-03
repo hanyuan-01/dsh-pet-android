@@ -111,7 +111,7 @@ class PetCollisionBody(
     }
 
     override fun resetPlaybackSpeed() {
-        sprite.playbackSpeed = 1f
+        controller.restorePlaybackSpeed(force = true)
     }
 }
 

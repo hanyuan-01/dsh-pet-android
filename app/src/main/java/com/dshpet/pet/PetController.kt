@@ -7,10 +7,12 @@ import com.dshpet.core.ClipLibrary
 import com.dshpet.core.ClipLibrary.Clip
 import com.dshpet.core.Interaction
 import com.dshpet.core.PetConfig
+import com.dshpet.core.PetDiag
 import com.dshpet.core.Physics
 import com.dshpet.core.PhysicsRuntime
 import com.dshpet.core.PetState
 import com.dshpet.core.Sprite
+import kotlin.math.hypot
 
 /**
  * Ties the sprite, the behaviour state machine and the drag physics together and
@@ -53,9 +55,19 @@ class PetController(
         }
 
     private var lastFrameMs = 0L
+    private val diagnosticId = "pet-${Integer.toHexString(System.identityHashCode(this))}"
+    private var lastRenderedClipId: String? = null
+    private var lastRenderedBitmap: android.graphics.Bitmap? = null
 
     init {
         sprite.scale = config.scale.toDouble()
+        sprite.playbackSpeed = config.playbackSpeed
+        behavior.playbackSpeed = config.playbackSpeed.toDouble()
+        // The throw cap has to match the stored strength from the very first
+        // frame: PhysicsRuntime defaults to MAX_THROW_SPEED (6000), but the
+        // desktop default strength is `standard` = 4800. Without this a pet
+        // created outside the service's reload path threw 25% too hard.
+        physics.throwCap = Physics.throwSpeedCap(config.throwStrength)
         applyBounds()
     }
 
@@ -68,16 +80,45 @@ class PetController(
     }
 
     fun setScale(scale: Float) {
+        // Keep the visible body centre fixed while the stage/crop dimensions
+        // change. Bounds below may clamp it only when the new size no longer
+        // fits at its old location (for example when enlarged beside an edge).
+        val bodyCenterX = sprite.posX +
+            (Catalog.BODY_BOX[0] + Catalog.BODY_BOX[2]) / 2.0 * sprite.k
+        val bodyCenterY = sprite.posY +
+            (Catalog.BODY_BOX[1] + Catalog.BODY_BOX[3]) / 2.0 * sprite.k
         sprite.scale = scale.toDouble()
         applyBounds()
+        sprite.posX = (bodyCenterX -
+            (Catalog.BODY_BOX[0] + Catalog.BODY_BOX[2]) / 2.0 * sprite.k)
+            .coerceIn(stageMinX(), stageMaxX())
+        sprite.posY = (bodyCenterY -
+            (Catalog.BODY_BOX[1] + Catalog.BODY_BOX[3]) / 2.0 * sprite.k)
+            .coerceIn(stageMinY(), stageMaxY())
+        behavior.syncAfterResize(sprite)
     }
 
+    /**
+     * Desktop `throw_speed_cap(throw_strength)`: gentle 3600, standard 4800,
+     * strong 7200, crazy 9000 (from `pet.physics.THROW_STRENGTH_CAPS`).
+     *
+     * The old mapping here was 2200/3400/4600/6000 — invented numbers, not the
+     * desktop's. Every strength was weaker than the desktop and the two
+     * strongest collapsed onto the same cap.
+     */
     fun setThrowStrength(name: String) {
-        physics.throwCap = when (Physics.normalizeThrowStrength(name)) {
-            "gentle" -> 2200.0
-            "standard" -> 3400.0
-            "strong" -> 4600.0
-            else -> Physics.MAX_THROW_SPEED
+        physics.throwCap = Physics.throwSpeedCap(name)
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        config.playbackSpeed = speed
+        restorePlaybackSpeed()
+    }
+
+    fun restorePlaybackSpeed(force: Boolean = false) {
+        behavior.playbackSpeed = config.playbackSpeed.toDouble()
+        if (force || sprite.interactionState != Interaction.THROWN) {
+            sprite.playbackSpeed = config.playbackSpeed
         }
     }
 
@@ -89,6 +130,11 @@ class PetController(
     private fun stageH(): Double = Catalog.SRC_H * sprite.k
 
     private fun applyBounds() {
+        // Keep both animation clocks aligned with persisted settings whenever a
+        // controller is created or resized; first-clip durations are planned
+        // from BehaviorController.playbackSpeed before any config reload runs.
+        sprite.playbackSpeed = config.playbackSpeed
+        behavior.playbackSpeed = config.playbackSpeed.toDouble()
         sprite.applyScale(sprite.scale)
         behavior.bounds = RectF(0f, 0f, screenW.toFloat(), screenH.toFloat())
         // desktop movement limits are in 640x360 canvas px; rescale to device px
@@ -181,6 +227,15 @@ class PetController(
         behavior.startIdle(sprite)
     }
 
+    fun noteVisible(nowMs: Long) {
+        val id = behavior.animOf()
+        PetDiag.onClipChanged(diagnosticId, id, library.clip(id)?.category, nowMs)
+    }
+
+    fun noteRemoved(nowMs: Long) {
+        PetDiag.onPetRemoved(diagnosticId, nowMs)
+    }
+
     /** Advances simulation. Returns true when the rendered frame changed. */
     fun advance(nowMs: Long): Boolean {
         if (paused) {
@@ -197,13 +252,15 @@ class PetController(
         val prevFrame = sprite.frameIndex
         val prevAnim = behavior.animOf()
         val prevState = behavior.petState()
-
+        val prevBindingVersion = behavior.bindingVersion()
         if (sprite.interactionState != Interaction.NORMAL) {
             stepInteraction(dt)
         } else {
             behavior.tick(sprite, dt)
+            val animationStarted = behavior.bindingVersion() != prevBindingVersion
+            if (animationStarted) sprite.playbackSpeed = config.playbackSpeed
             stepMoveInterpolation(dt)
-            stepFrame(dtMs.toDouble())
+            if (!animationStarted) stepFrame(dtMs.toDouble())
         }
         // Desktop `_effects_on_click_anim_finished`: the armed golden-spin turn
         // starts when the CLICK clip ends, never on top of it. Only the natural
@@ -212,7 +269,23 @@ class PetController(
         if (prevState == PetState.CLICK && behavior.petState() == PetState.IDLE) {
             onClickClipFinished?.invoke()
         }
-        return sprite.frameIndex != prevFrame || behavior.animOf() != prevAnim || behavior.petState() != prevState
+        // One line per actual clip change is the only way to answer "what did it
+        // play for the last ten minutes" after the fact.
+        val animNow = behavior.animOf()
+        val animationStarted = behavior.bindingVersion() != prevBindingVersion
+        if (animationStarted) {
+            sprite.frameIndex = 0
+            sprite.frameAccumulator = 0.0
+        }
+        if (animNow != prevAnim) {
+            PetDiag.onClipChanged(diagnosticId, animNow, library.clip(animNow)?.category, nowMs)
+            if (lastRenderedClipId != animNow) {
+                lastRenderedClipId = null
+                lastRenderedBitmap = null
+            }
+        }
+        prefetch()
+        return sprite.frameIndex != prevFrame || animNow != prevAnim || behavior.petState() != prevState
     }
 
     private fun stepInteraction(dt: Double) {
@@ -232,7 +305,7 @@ class PetController(
             sprite.playbackSpeed = Physics.flightAnimSpeed(physics.speed()).toFloat()
             stepFrame(dt * 1000.0)
             if (!physics.flying) {
-                sprite.playbackSpeed = 1f
+                sprite.playbackSpeed = config.playbackSpeed
                 onFlightEnded()
             }
         }
@@ -260,18 +333,26 @@ class PetController(
     }
 
     private fun onFlightEnded() {
+        physics.stopFlight()
+        sprite.interactionState = Interaction.NORMAL
+        sprite.playbackSpeed = config.playbackSpeed
         behavior.onLanded(sprite)
+        sprite.frameIndex = 0
+        sprite.frameAccumulator = 0.0
+        savePosition()
     }
 
     // ------------------------------------------------------- interactions
 
     fun onDragStart() {
         if (sprite.interactionState != Interaction.NORMAL) return
+        sprite.playbackSpeed = config.playbackSpeed
         physics.startDrag(sprite.posX, sprite.posY, nowSec())
         sprite.interactionState = Interaction.DRAG
         behavior.enterDrag(sprite, behavior.stateOf())
         sprite.frameIndex = 0
         sprite.frameAccumulator = 0.0
+        PetDiag.onPhysics("drag_start", "at=${sprite.posX.toInt()},${sprite.posY.toInt()} physics=${config.dragPhysics}")
     }
 
     fun onDragMove(x: Double, y: Double) {
@@ -282,11 +363,17 @@ class PetController(
     fun onDragEnd() {
         if (sprite.interactionState != Interaction.DRAG) return
         val v = physics.endDrag(nowSec())
+        val speed = hypot(v[0], v[1])
+        PetDiag.onPhysics(
+            "drag_end",
+            "v=${"%.0f".format(speed)}px/s dead_zone=${Physics.DEAD_ZONE_SPEED.toInt()} cap=${physics.throwCap.toInt()} flying=${physics.flying}",
+        )
         if (physics.flying && config.dragPhysics) {
             sprite.interactionState = Interaction.THROWN
             behavior.enterThrown(sprite)
             sprite.frameIndex = 0
             sprite.frameAccumulator = 0.0
+            PetDiag.onPhysics("throw", "v=${"%.0f".format(speed)}")
         } else {
             physics.cancel()
             sprite.interactionState = Interaction.NORMAL
@@ -297,12 +384,20 @@ class PetController(
 
     fun onClick(): Boolean {
         if (sprite.interactionState != Interaction.NORMAL) return false
+        sprite.playbackSpeed = config.playbackSpeed
         val ok = behavior.onSpriteClicked(sprite)
         if (ok) {
             sprite.frameIndex = 0
             sprite.frameAccumulator = 0.0
         }
         return ok
+    }
+
+    fun cancelAutomaticAnimation(reason: String) {
+        if (behavior.cancelAutomaticCandidate(sprite, reason)) {
+            sprite.frameIndex = 0
+            sprite.frameAccumulator = 0.0
+        }
     }
 
     /**
@@ -321,6 +416,7 @@ class PetController(
      */
     fun playOnce(clipId: String) {
         if (sprite.interactionState != Interaction.NORMAL) return
+        sprite.playbackSpeed = config.playbackSpeed
         val id = if (library.clip(clipId) != null) clipId
                  else library.clipByName(clipId)?.id ?: return
         behavior.playOnce(sprite, id, asActs = true)
@@ -371,7 +467,19 @@ class PetController(
 
     fun currentBitmap(): android.graphics.Bitmap? {
         val id = behavior.animOf() ?: return null
-        return library.frame(id, sprite.frameIndex)
+        val bitmap = library.frameForRender(id, sprite.frameIndex)
+        if (bitmap != null) {
+            lastRenderedClipId = id
+            lastRenderedBitmap = bitmap
+            return bitmap
+        }
+        val status = library.frameDecodeStatus(id, sprite.frameIndex)
+        if (status?.state == "FAILED") {
+            behavior.recordCandidateResourceFailure(id, sprite.frameIndex, status.error ?: "decode failed")
+        }
+        // Hold the previous decoded frame from this same clip during a cache
+        // miss; never block the UI thread to decode or flash the pet invisible.
+        return lastRenderedBitmap.takeIf { lastRenderedClipId == id }
     }
 
     fun prefetch() {
@@ -453,10 +561,6 @@ class PetController(
      * frame. The desktop hit exactly this ("碰撞后画面卡住不动").
      */
     fun settleFromSupport() {
-        physics.stopFlight()
-        sprite.playbackSpeed = 1f
-        sprite.interactionState = Interaction.NORMAL
-        behavior.onLanded(sprite)
-        savePosition()
+        onFlightEnded()
     }
 }
