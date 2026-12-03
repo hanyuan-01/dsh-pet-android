@@ -2,7 +2,7 @@
 
 > 原项目（只读基准）：`D:\dsh-pet\dsh-pet-standalone-webm-chat`
 > 工程目录：`D:\dsh-pet\android-port` · 交付目录：`D:\dsh-pet\android-port\build-output`
-> 最后更新：2026-12-03 01:20（修复点击桌宠变成原地转圈）
+> 最后更新：2026-12-03 13:25（1.0.1 真机测试包出包）
 
 ## 零、当前状态一句话
 
@@ -386,3 +386,61 @@ random 89 / turn 1），click 池非空。所以**默认态点击一定走普通
 - 写回 xml 要用无 BOM 的 UTF-8，`>` 重定向带 BOM 会让读取端
   `UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0`。
 - 遗留的菜单悬浮窗会盖住宠物吃掉手势，测拖拽前先关掉。
+
+## 十四、1.0.1 真机测试包（2026-12-03）
+
+基于 `49260b03`（点击行为修复）构建，**只出包，未改任何功能代码**。
+
+### 交付物
+
+| 项 | 值 |
+|---|---|
+| 文件名 | `DSH-Pet-android-v1.0.1-release.apk` |
+| 路径 | `D:\dsh-pet\android-port\build-output\DSH-Pet-android-v1.0.1-release.apk` |
+| 大小 | 412,657,906 字节（393.54 MB） |
+| SHA-256 | `7040FE9709F534616947CDA593C22B33F4C157EF4BE0B9D4904A3D983078D4AD` |
+| versionCode / versionName | 2 / 1.0.1 |
+
+旧包 `DSH-Pet-android-v1.0.0-release.apk` 与 `app-release.apk` 原样保留，未覆盖。
+
+### 签名验证
+
+证书指纹与旧正式版**完全一致**（同一把钥匙，可直接覆盖升级）：
+
+```
+Signer #1 DN: CN=DshPet, OU=Pet, O=DshPet, L=NA, ST=NA, C=CN
+SHA-256: 6e13022c55b96bc97c4ebe1cbff1786dd110ead5f43d7ce2de1a9f0132b865d5
+SHA-1:   7386558667730b0959b4ba1263fafb13dc259671
+```
+
+签名方案也与旧包一致：v1 false / **v2 true** / v3 false / v3.1 false / v4 false。
+`apksigner verify` 返回 `Verifies`。
+
+### 装机实测（emulator-5554，仅验证包本身可用，**不代表真机验收**）
+
+- `adb install -r` 覆盖安装成功，未卸载、未清数据；`firstInstallTime` 仍是
+  `2026-11-30 20:16:11`，`lastUpdateTime` 更新为 `2026-12-03 13:22:37`
+  → 升级路径正常，数据保留。
+- 启动无崩溃，宠物悬浮窗正常出现。
+- Release 包里点击行为已生效：`click: onClick=false direct=false empty=false`
+  → `click: spin off -> click clip`（不再转圈）。
+- dex 内确认含 `golden_spin_direct`、`click: spin armed -> click clip, spin after it ends`
+  等本次修复的字符串，产物确实是 `49260b03` 的代码。
+
+### 已知情况：包体积 393 MB
+
+不是本次构建的缺陷。1.0.0 只有 11 段动画（75.8 MB），1.0.1 是桌面 4.4.0 的完整
+106 段动作集（25,423 个 webp，其中 `assets/anim/random` 一项就占 295 MB）。
+详见第十一节。**本轮按要求不动资源。**
+
+### 出包命令
+
+```powershell
+$env:JAVA_HOME='D:\dsh-pet\_toolchain\jdk\jdk-17.0.21.1+2'
+$env:ANDROID_HOME='D:\dsh-pet\_toolchain\android-sdk'
+cd D:\dsh-pet\android-port
+& 'D:\dsh-pet\_toolchain\gradle\gradle-8.9\bin\gradle.bat' --no-daemon :app:assembleRelease
+# 产出 app\build\outputs\apk\release\app-release.apk，再复制到 build-output 并改名
+```
+
+签名凭据从 `keystore/keystore.properties` 读取（已 gitignore），未写进源码。
